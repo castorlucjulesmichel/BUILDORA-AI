@@ -27,4 +27,42 @@ function render(){const items=read();document.getElementById('projectCount').tex
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 document.getElementById('createBtn').addEventListener('click',()=>{const box=document.getElementById('description'),value=box.value.trim(),status=document.getElementById('status');if(!value){status.textContent=(window.buildoraI18n&&window.buildoraI18n.required)||'Ajoutez une description avant d’enregistrer.';status.classList.add('show');return}const items=read();items.unshift({name:value.split(/[.!?\n]/)[0].slice(0,48)||'Nouveau projet',description:value,createdAt:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(items));box.value='';status.textContent=(window.buildoraI18n&&window.buildoraI18n.draft)||'Brouillon enregistré sur cet appareil. La génération réelle par IA, la sauvegarde cloud et la compilation APK ne sont pas encore connectées.';status.classList.add('show');render();window.dispatchEvent(new Event("buildora-draft-saved"))});
 render();if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-</script><script src="./i18n.js"></script></body></html>
+</script>
+<script src="./supabase-config.js"></script>
+<script src="./i18n.js"></script>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const cfg=window.BUILDORA_SUPABASE||{};
+const ready=cfg.url?.startsWith("https://")&&!cfg.url.includes("YOUR-PROJECT")&&cfg.anonKey&&!cfg.anonKey.includes("YOUR_");
+if(ready){
+  const db=createClient(cfg.url,cfg.anonKey);
+  const status=document.getElementById("status");
+  const escape=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  async function loadCloud(){
+    const {data:{session}}=await db.auth.getSession();
+    if(!session)return;
+    const {data,error}=await db.functions.invoke("list-projects");
+    if(error||!data?.projects)return;
+    const projects=data.projects;
+    document.getElementById("projectCount").textContent=projects.length;
+    document.getElementById("empty").style.display=projects.length?"none":"flex";
+    const list=document.getElementById("projectList");
+    list.hidden=!projects.length;
+    list.innerHTML=projects.map(p=>'<div class="project"><div><b>'+escape(p.name)+'</b><small>'+escape((p.description||"").slice(0,150))+'</small></div><span style="color:#8a89a0">'+escape(p.status)+'</span></div>').join("");
+    document.querySelector(".topright .avatar").textContent=(session.user.email||"U").slice(0,1).toUpperCase();
+    document.querySelector(".topright a").textContent=session.user.email||"Compte";
+  }
+  db.auth.onAuthStateChange(()=>{loadCloud()});
+  window.addEventListener("buildora-draft-saved",async()=>{
+    const {data:{session}}=await db.auth.getSession();
+    if(!session)return;
+    const items=JSON.parse(localStorage.getItem("buildora_projects_v1")||"[]");
+    const latest=items[0];if(!latest)return;
+    const {data,error}=await db.functions.invoke("create-project",{body:{name:latest.name,description:latest.description,platforms:["web","android"],language:document.documentElement.lang||"fr"}});
+    if(error){status.textContent="Brouillon local conservé. Synchronisation cloud impossible : "+(error.message||"backend indisponible");status.classList.add("show");return}
+    status.textContent="Projet enregistré dans votre compte BUILDORA. La génération IA doit encore être activée.";
+    status.classList.add("show");await loadCloud();
+  });
+  loadCloud();
+}
+</script></body></html>
