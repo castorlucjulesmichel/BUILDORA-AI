@@ -8,5 +8,45 @@
 <article class="panel" id="apps"><h2>Mes abonnements d’applications</h2><p class="muted">Chaque application aura son propre statut, sa date de renouvellement et son historique de facturation.</p><div class="rows"><div class="item"><span>Applications liées</span><b id="appCount">—</b></div><div class="item"><span>État des abonnements</span><b id="subStatus">Non synchronisé</b></div></div><div class="rows" id="subscriptionList"></div></article>
 <article class="panel wide"><h2>Historique des transactions et factures</h2><p class="muted">Les achats de crédits, abonnements, paiements confirmés et remboursements apparaîtront ici après connexion du service de facturation.</p><div class="rows"><div class="item"><span>Historique des paiements</span><b>En attente de connexion</b></div><div class="item"><span>Factures et reçus</span><b>En attente de connexion</b></div></div></article>
 </section><div class="notice"><b>Transparence :</b> cette page est l’interface Finance. Le traitement réel des paiements PayPal, la confirmation des transactions, les remboursements et la synchronisation des soldes ne sont pas encore activés. Aucun paiement ni abonnement n’est simulé.</div><footer>BUILDORA AI · FINANCE CLIENT · Crédits et abonnements restent séparés.</footer></main><script src="./supabase-config.js"></script><script type="module">
-import{createClient}from"https://esm.sh/@supabase/supabase-js@2";const c=window.BUILDORA_SUPABASE||{};if(c.url&&c.anonKey){const db=createClient(c.url,c.anonKey);const{data:{session}}=await db.auth.getSession();if(session){const r=await db.functions.invoke("account-overview");if(!r.error&&r.data){const d=r.data;const bal=d.credit_balance??d.credits?.balance;if(bal!==undefined)document.getElementById("credits").textContent=bal;const apps=d.app_subscriptions??d.subscriptions;if(Array.isArray(apps)){document.getElementById("subs").textContent=apps.length;document.getElementById("appCount").textContent=apps.length;}}}}
+import{createClient}from"https://esm.sh/@supabase/supabase-js@2";
+const c=window.BUILDORA_SUPABASE||{};
+const money=(minor,currency)=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:currency||"USD"}).format((Number(minor)||0)/100);
+const catalog=document.getElementById("creditCatalog");
+if(c.url&&c.anonKey){
+ const db=createClient(c.url,c.anonKey);
+ const{data:{session}}=await db.auth.getSession();
+ if(session){
+  const r=await db.functions.invoke("account-overview",{method:"GET"});
+  if(!r.error&&r.data){
+   const d=r.data;
+   document.getElementById("credits").textContent=String(d.credits??"—");
+   const apps=Array.isArray(d.appSubscriptions)?d.appSubscriptions:[];
+   document.getElementById("subs").textContent=String(apps.length);
+   document.getElementById("appCount").textContent=String(apps.length);
+   document.getElementById("subStatus").textContent=apps.length?"Données synchronisées":"Aucun abonnement enregistré";
+   const list=document.getElementById("subscriptionList");
+   list.replaceChildren();
+   for(const sub of apps){
+    const row=document.createElement("div");row.className="item";
+    const label=document.createElement("span");label.textContent="Application "+String(sub.project_id||"");
+    const status=document.createElement("b");status.textContent=String(sub.status||"Inconnu");
+    row.append(label,status);list.append(row);
+   }
+  }else{document.getElementById("subStatus").textContent="Connexion indisponible";}
+ }else{document.getElementById("subStatus").textContent="Connectez-vous pour consulter vos données";}
+ const catalogResult=await db.functions.invoke("public-pricing-catalog",{method:"GET"});
+ if(!catalogResult.error&&catalogResult.data&&Array.isArray(catalogResult.data.construction_credit_packs)){
+  catalog.replaceChildren();
+  const packs=catalogResult.data.construction_credit_packs;
+  if(!packs.length){const p=document.createElement("p");p.className="muted";p.textContent="Aucun pack actif. L’administrateur doit d’abord publier le catalogue.";catalog.append(p);}
+  for(const pack of packs){
+   const row=document.createElement("div");row.className="item";
+   const label=document.createElement("span");
+   const localized=pack.name&&typeof pack.name==="object"?(pack.name.fr||pack.name.en||pack.name.ht||pack.code):pack.name;
+   label.textContent=String(localized||pack.code)+" · "+String(pack.credits)+" crédits";
+   const price=document.createElement("b");price.textContent=money(pack.price_minor,pack.currency);
+   row.append(label,price);catalog.append(row);
+  }
+ }else{catalog.innerHTML='<div class="item"><span>Catalogue de crédits</span><b>En attente de connexion</b></div><div class="item"><span>Paiement</span><b>PayPal</b></div>';}
+}else{document.getElementById("subStatus").textContent="Service Supabase non configuré";}
 </script></body></html>
