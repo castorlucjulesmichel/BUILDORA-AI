@@ -8,3 +8,9 @@ verify_jwt = false
 
 [functions.public-pricing-catalog]
 verify_jwt = false
+
+[functions.create-paypal-order]
+verify_jwt = false
+
+[functions.capture-paypal-order]
+verify_jwt = false
