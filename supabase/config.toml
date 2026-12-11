@@ -20,3 +20,6 @@ verify_jwt = false
 
 [functions.accept-construction-quote]
 verify_jwt = false
+
+[functions.publish-project]
+verify_jwt = false
