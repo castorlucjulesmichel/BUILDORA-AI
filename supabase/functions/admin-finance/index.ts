@@ -72,7 +72,7 @@ Deno.serve(async(req:Request)=>{
  if(body.action==="add_contract_event"){
   const {quote_id,stage,title,details}=body;
   const stages=["building","testing","completed","paused"];
-  if(typeof quote_id!=="string"||!stages.includes(stage)||typeof title!=="string"||title.trim().length<3||title.length>160||typeof details!=="string"||details.length>5000)return reply({error:"invalid_contract_event"},400);
+  if(typeof quote_id!=="string"||typeof stage!=="string"||!stages.includes(stage)||typeof title!=="string"||title.trim().length<3||title.length>160||typeof details!=="string"||details.length>5000)return reply({error:"invalid_contract_event"},400);
   const {data:quote,error:qError}=await db.from("construction_quotes").select("id,owner_id,status,request_id").eq("id",quote_id).maybeSingle();
   if(qError||!quote||!["paid","building","testing"].includes(quote.status))return reply({error:"contract_not_active"},404);
   const {data:event,error}=await db.from("construction_contract_events").insert({quote_id,owner_id:quote.owner_id,stage,title:title.trim(),details:details.trim()}).select("id").single();
@@ -85,7 +85,7 @@ Deno.serve(async(req:Request)=>{
  }
  if(body.action==="resolve_change_request"){
   const {change_request_id,status,in_scope}=body;
-  if(typeof change_request_id!=="string"||!["included","new_quote_required","rejected"].includes(status)||typeof in_scope!=="boolean")return reply({error:"invalid_change_request_resolution"},400);
+  if(typeof change_request_id!=="string"||typeof status!=="string"||!["included","new_quote_required","rejected"].includes(status)||typeof in_scope!=="boolean")return reply({error:"invalid_change_request_resolution"},400);
   const {error}=await db.from("construction_quote_change_requests").update({status,in_scope}).eq("id",change_request_id);
   if(error)return reply({error:"change_request_update_failed"},500);return reply({saved:true});
  }
