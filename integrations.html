@@ -16,6 +16,6 @@ const items=[
 ['G','GitHub','deploy','Code source','Sauvegarde et export facultatifs du code source.']
 ];
 const grid=document.getElementById('grid');
-function render(filter='all'){grid.innerHTML=items.filter(x=>filter==='all'||x[2]===filter).map(x=>'<article class="card"><div class="row"><div class="logo">'+x[0]+'</div><h3>'+x[1]+'</h3><span class="status">Non connecté</span></div><p>'+x[4]+'</p><button disabled title="Connexion sécurisée pas encore configurée">Connexion indisponible</button></article>').join('')}
+function render(filter='all'){grid.innerHTML=items.filter(x=>filter==='all'||x[2]===filter).map(x=>{const state=x[1]==='Supabase'?'Backend connecté':x[1]==='PayPal'?'Clés synchronisées · test requis':x[1]==='OpenAI'?'Fonction déployée · clé à vérifier':'Non connecté';return '<article class="card"><div class="row"><div class="logo">'+x[0]+'</div><h3>'+x[1]+'</h3><span class="status">'+state+'</span></div><p>'+x[4]+'</p><button disabled title="La gestion des connexions externes n’est pas encore activée">Connexion indisponible</button></article>'}).join('')}
 document.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-filter]').forEach(x=>x.classList.toggle('active',x===b));render(b.dataset.filter)});render();
 </script></body></html>
