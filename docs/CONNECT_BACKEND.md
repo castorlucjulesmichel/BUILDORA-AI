@@ -1,18 +1,27 @@
 # Connect the dedicated BUILDORA backend
 
-This checklist is required before account login, cloud projects, credits or billing can work.
+This checklist is required before real customer accounts, cloud projects, credits or payments can work.
 
 1. Create a new Supabase project named BUILDORA AI. Do not reuse another app's project.
-2. In the Supabase SQL Editor, apply these files in order:
+2. In the Supabase SQL Editor, apply migrations in this exact order:
    - `backend/database/001_initial_schema.sql`
    - `backend/database/002_auth_bootstrap.sql`
    - `backend/database/003_security_hardening.sql`
-3. Deploy the Edge Functions:
+   - `backend/database/004_pricing_catalog.sql`
+   - `backend/database/005_build_task_credits.sql`
+3. Deploy Edge Functions:
    - `supabase/functions/create-project/index.ts`
    - `supabase/functions/list-projects/index.ts`
-4. Configure the public browser values in `supabase-config.js`: project URL and anon/publishable key only.
-5. Configure Auth email confirmation and allowed redirect URLs for the final BUILDORA domain.
-6. Test with a new customer account and verify that one customer cannot read another customer's projects.
+   - `supabase/functions/account-overview/index.ts`
+   - `supabase/functions/enqueue-build-task/index.ts`
+4. Configure Edge Function secrets:
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY` (server-side Edge Functions only; never browser code)
+5. Configure the public browser values in `supabase-config.js`: project URL and anon/publishable key only.
+6. Configure Auth email confirmation and allowed redirect URLs for the final BUILDORA domain.
+7. Add and verify an admin account securely; configure credit package prices and operation credit costs before enabling operations.
+8. Test with two separate customer accounts and verify that neither can read or alter the other's projects, credits, payment status or role.
 
 ## Keep private
 
@@ -20,4 +29,4 @@ Never commit or paste a service-role key, PayPal secret, AI provider key, webhoo
 
 ## Important
 
-This backend connection checklist does not activate AI generation, PayPal billing, hosting or APK builds. Those services need their own implementation and verification before BUILDORA can be described as a complete app builder.
+This connects accounts and project storage only after the migrations and functions are deployed. The build task endpoint can reserve credits and queue a task, but a real AI worker is still required to generate, test, repair and package source code. PayPal checkout/webhook verification, subscription lifecycle handlers, cloud hosting and production APK signing are not yet active.
