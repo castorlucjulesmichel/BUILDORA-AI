@@ -47,7 +47,7 @@ Deno.serve(async(req:Request)=>{
  if(body.action==="save_construction_tariff"){
   const {code,label,description,price_minor,enabled,sort_order}=body;
   if(!codeOK(code)||!nameOK(label)||!nameOK(description)||!Number.isInteger(price_minor)||Number(price_minor)<0||typeof enabled!=="boolean"||!Number.isInteger(sort_order))return reply({error:"invalid_construction_tariff"},400);
-  const {error}=await db.from("construction_tariffs").upsert({code,label,description,price_minor,currency:"USD",enabled,sort_order,updated_by:authData.user.id},{onConflict:"code"});
+  const {error}=await db.from("construction_tariffs").upsert({code,label,description,price_minor,enabled,sort_order,updated_by:authData.user.id},{onConflict:"code"});
   if(error)return reply({error:"construction_tariff_save_failed"},500);return reply({saved:true});
  }
  if(body.action==="create_construction_quote"){
