@@ -16,6 +16,13 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      - name: Sync PayPal credentials to Supabase secrets
+        run: |
+          supabase secrets set --project-ref "${{ secrets.SUPABASE_PROJECT_ID }}" PAYPAL_CLIENT_ID="$PAYPAL_CLIENT_ID" PAYPAL_CLIENT_SECRET="$PAYPAL_CLIENT_SECRET"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PAYPAL_CLIENT_ID: ${{ secrets.PAYPAL_CLIENT_ID }}
+          PAYPAL_CLIENT_SECRET: ${{ secrets.PAYPAL_CLIENT_SECRET }}
       - name: Deploy authenticated project and account functions
         run: |
           supabase functions deploy create-project --yes --project-ref "${{ secrets.SUPABASE_PROJECT_ID }}"
@@ -30,5 +37,11 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       - name: Deploy AI generation endpoint
         run: supabase functions deploy buildora-ai --yes --project-ref "${{ secrets.SUPABASE_PROJECT_ID }}" --no-verify-jwt
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      - name: Deploy PayPal checkout endpoints
+        run: |
+          supabase functions deploy create-paypal-order --yes --project-ref "${{ secrets.SUPABASE_PROJECT_ID }}" --no-verify-jwt
+          supabase functions deploy capture-paypal-order --yes --project-ref "${{ secrets.SUPABASE_PROJECT_ID }}" --no-verify-jwt
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
