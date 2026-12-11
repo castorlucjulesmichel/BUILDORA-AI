@@ -1,0 +1,36 @@
+name: Validate BUILDORA backend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/**'
+      - 'backend/database/**'
+      - '.github/workflows/backend-check.yml'
+  pull_request:
+    paths:
+      - 'supabase/functions/**'
+      - 'backend/database/**'
+      - '.github/workflows/backend-check.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  edge-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Edge Functions
+        run: |
+          set -e
+          find supabase/functions -name 'index.ts' -print0 | while IFS= read -r -d '' file; do
+            echo "Checking $file"
+            deno check "$file"
+          done
