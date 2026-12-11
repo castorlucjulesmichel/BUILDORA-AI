@@ -32,9 +32,9 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       - name: Deploy protected finance administration endpoint
-        run: supabase functions deploy admin-finance --yes --project-ref "\${{ secrets.SUPABASE_PROJECT_ID }}" --no-verify-jwt
+        run: supabase functions deploy admin-finance --yes --project-ref "${{ secrets.SUPABASE_PROJECT_ID }}" --no-verify-jwt
         env:
-          SUPABASE_ACCESS_TOKEN: \${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       - name: Deploy public pricing catalog
         run: supabase functions deploy public-pricing-catalog --yes --project-ref "${{ secrets.SUPABASE_PROJECT_ID }}" --no-verify-jwt
         env:
