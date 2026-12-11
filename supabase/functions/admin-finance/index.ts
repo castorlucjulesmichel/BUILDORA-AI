@@ -16,7 +16,7 @@ Deno.serve(async(req:Request)=>{
  if(profileError) return reply({error:"admin_check_failed"},500);
  if(profile?.role!=="admin") return reply({error:"admin_access_required"},403);
  if(req.method==="GET"){
-  const [packages,operations,plans,payments,subscriptions,tariffs,quoteRequests,contractEvents,changeRequests]=await Promise.all([
+  const [packages,operations,plans,payments,subscriptions,tariffs,quoteRequests,contractEvents,changeRequests,quotes]=await Promise.all([
    db.from("credit_packages").select("id,code,name,credits,price_minor,currency,enabled,sort_order").order("sort_order"),
    db.from("build_operation_prices").select("operation_code,credit_cost,enabled").order("operation_code"),
    db.from("app_admin_plans").select("code,name,monthly_price_minor,currency,enabled,sort_order").order("sort_order"),
@@ -25,10 +25,11 @@ Deno.serve(async(req:Request)=>{
    db.from("construction_tariffs").select("code,label,description,price_minor,enabled,sort_order").order("sort_order"),
    db.from("construction_quote_requests").select("id,owner_id,project_id,project_name,description,requested_features,status,created_at").order("created_at",{ascending:false}).limit(100),
    db.from("construction_contract_events").select("id,quote_id,owner_id,stage,title,details,created_at").order("created_at",{ascending:false}).limit(200),
-   db.from("construction_quote_change_requests").select("id,quote_id,owner_id,description,in_scope,status,created_at").order("created_at",{ascending:false}).limit(200)
+   db.from("construction_quote_change_requests").select("id,quote_id,owner_id,description,in_scope,status,created_at").order("created_at",{ascending:false}).limit(200),
+   db.from("construction_quotes").select("id,request_id,owner_id,amount_minor,currency,status,scope_of_work,exclusions").order("created_at",{ascending:false}).limit(100)
   ]);
-  if(packages.error||operations.error||plans.error||payments.error||subscriptions.error||tariffs.error||quoteRequests.error||contractEvents.error||changeRequests.error) return reply({error:"admin_data_unavailable"},500);
-  return reply({credit_packages:packages.data??[],operation_prices:operations.data??[],app_admin_plans:plans.data??[],payment_orders:payments.data??[],app_subscriptions:subscriptions.data??[],construction_tariffs:tariffs.data??[],construction_quote_requests:quoteRequests.data??[],construction_contract_events:contractEvents.data??[],construction_quote_change_requests:changeRequests.data??[]});
+  if(packages.error||operations.error||plans.error||payments.error||subscriptions.error||tariffs.error||quoteRequests.error||contractEvents.error||changeRequests.error||quotes.error) return reply({error:"admin_data_unavailable"},500);
+  return reply({credit_packages:packages.data??[],operation_prices:operations.data??[],app_admin_plans:plans.data??[],payment_orders:payments.data??[],app_subscriptions:subscriptions.data??[],construction_tariffs:tariffs.data??[],construction_quote_requests:quoteRequests.data??[],construction_contract_events:contractEvents.data??[],construction_quote_change_requests:changeRequests.data??[],construction_quotes:quotes.data??[]});
  }
  let body:Record<string,unknown>; try{body=await req.json()}catch{return reply({error:"invalid_json"},400)}
  const codeOK=(v:unknown)=>typeof v==="string"&&/^[a-z0-9_-]{2,40}$/.test(v);
