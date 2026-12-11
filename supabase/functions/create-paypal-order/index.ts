@@ -106,7 +106,15 @@ Deno.serve(async (req) => {
     const token = await paypalToken(clientId, secret, base);
     const amount = (amountMinor / 100).toFixed(2);
     const origin = req.headers.get("origin") || Deno.env.get("PUBLIC_APP_URL") || "";
-    const safeOrigin = origin.startsWith("https://") ? (origin.endsWith("/") ? origin.slice(0, -1) : origin) : "";
+    let appBasePath = "";
+    try {
+      const referer = req.headers.get("referer");
+      if (referer && new URL(referer).origin === origin) {
+        const path = new URL(referer).pathname;
+        appBasePath = path.slice(0, path.lastIndexOf("/"));
+      }
+    } catch { appBasePath = ""; }
+    const safeOrigin = origin.startsWith("https://") ? origin.replace(/\/$/, "") + appBasePath : "";
     const returnPage = purpose === "construction_quote" ? "/quote.html?paypal=return" : "/finance.html?paypal=return";
     const cancelPage = purpose === "construction_quote" ? "/quote.html?paypal=cancel" : "/finance.html?paypal=cancel";
     const response = await fetch(base + "/v2/checkout/orders", {
