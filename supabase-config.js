@@ -1,6 +1,6 @@
-// Public configuration for the BUILDORA AI Supabase project.
-// This publishable key is intended for browser use. Never put a service-role key here.
+// Public configuration for the single BUILDORA AI Supabase project.
+// Add only the matching publishable key from this same project.
 window.BUILDORA_SUPABASE = {
-  url: "https://qkveracvmwubkftjhvpt.supabase.co",
-  anonKey: "sb_publishable_aIbhfRoFPsBCXsJ39EGfmQ_Q7D2pFjU"
+  url: "https://twjxlogbkccrcztzceld.supabase.co",
+  anonKey: "PASTE_NEW_PROJECT_PUBLISHABLE_KEY_HERE"
 };
