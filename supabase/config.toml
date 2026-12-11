@@ -2,3 +2,6 @@ project_id = "buildora-ai"
 
 [functions.create-project]
 verify_jwt = true
+
+[functions.buildora-ai]
+verify_jwt = false
