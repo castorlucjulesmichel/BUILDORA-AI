@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  const purpose = body.purpose === "app_subscription" ? "app_subscription" : body.purpose === "credit_pack" ? "credit_pack" : "";
+  const purpose = body.purpose === "app_subscription" ? "app_subscription" : body.purpose === "credit_pack" ? "credit_pack" : body.purpose === "construction_quote" ? "construction_quote" : "";
   if (!purpose) return json({ error: "invalid_payment_purpose" }, 400);
 
   let amountMinor = 0;
@@ -57,6 +57,22 @@ Deno.serve(async (req) => {
     currency = String(pack.currency).trim().toUpperCase();
     description = "BUILDORA AI construction credits";
     snapshot = { credit_package_id: pack.id, credits_to_grant: pack.credits };
+  } else if (purpose === "construction_quote") {
+    const quoteId = typeof body.quote_id === "string" ? body.quote_id : "";
+    if (!quoteId) return json({ error: "quote_id_required" }, 400);
+    const { data: quote, error } = await admin.from("construction_quotes")
+      .select("id,owner_id,amount_minor,currency,status,request_id")
+      .eq("id", quoteId).eq("owner_id", user.id).maybeSingle();
+    if (error || !quote) return json({ error: "construction_quote_not_found" }, 404);
+    if (quote.status !== "accepted") return json({ error: "construction_quote_must_be_accepted" }, 409);
+    amountMinor = quote.amount_minor;
+    currency = String(quote.currency).trim().toUpperCase();
+    description = "BUILDORA construction contract " + quote.id;
+    snapshot = { construction_quote_id: quote.id };
+    const { data: existing } = await admin.from("payment_orders").select("id")
+      .eq("owner_id", user.id).eq("construction_quote_id", quote.id)
+      .in("status", ["created", "pending"]).limit(1).maybeSingle();
+    if (existing) return json({ error: "pending_payment_exists", order_id: existing.id }, 409);
   } else {
     const projectId = typeof body.project_id === "string" ? body.project_id : "";
     const planCode = typeof body.plan_code === "string" ? body.plan_code : "";
@@ -91,6 +107,8 @@ Deno.serve(async (req) => {
     const amount = (amountMinor / 100).toFixed(2);
     const origin = req.headers.get("origin") || Deno.env.get("PUBLIC_APP_URL") || "";
     const safeOrigin = origin.startsWith("https://") ? (origin.endsWith("/") ? origin.slice(0, -1) : origin) : "";
+    const returnPage = purpose === "construction_quote" ? "/quote.html?paypal=return" : "/finance.html?paypal=return";
+    const cancelPage = purpose === "construction_quote" ? "/quote.html?paypal=cancel" : "/finance.html?paypal=cancel";
     const response = await fetch(base + "/v2/checkout/orders", {
       method: "POST",
       headers: {
@@ -107,8 +125,8 @@ Deno.serve(async (req) => {
           amount: { currency_code: currency, value: amount },
         }],
         ...(safeOrigin ? { application_context: {
-          return_url: safeOrigin + "/finance.html?paypal=return&order_id=" + encodeURIComponent(order.id),
-          cancel_url: safeOrigin + "/finance.html?paypal=cancel&order_id=" + encodeURIComponent(order.id),
+          return_url: safeOrigin + returnPage + "&order_id=" + encodeURIComponent(order.id),
+          cancel_url: safeOrigin + cancelPage + "&order_id=" + encodeURIComponent(order.id),
           user_action: "PAY_NOW",
         }} : {}),
       }),
