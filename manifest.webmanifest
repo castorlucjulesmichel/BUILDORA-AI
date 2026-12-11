@@ -1,0 +1,17 @@
+{
+  "name": "BUILDORA AI",
+  "short_name": "BUILDORA",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f6f7fb",
+  "theme_color": "#17172f",
+  "description": "Describe it. Build it. Deploy it.",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
