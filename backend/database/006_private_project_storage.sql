@@ -19,4 +19,4 @@ using (
   and (storage.foldername(name))[1] = auth.uid()::text
 );
 
-comment on bucket storage.buckets is 'BUILDORA generated source and project assets are private; Edge Functions write using service role.';
+comment on table storage.buckets is 'BUILDORA generated source and project assets are private; Edge Functions write using service role.';
