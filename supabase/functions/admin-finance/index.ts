@@ -16,17 +16,19 @@ Deno.serve(async(req:Request)=>{
  if(profileError) return reply({error:"admin_check_failed"},500);
  if(profile?.role!=="admin") return reply({error:"admin_access_required"},403);
  if(req.method==="GET"){
-  const [packages,operations,plans,payments,subscriptions,tariffs,quoteRequests]=await Promise.all([
+  const [packages,operations,plans,payments,subscriptions,tariffs,quoteRequests,contractEvents,changeRequests]=await Promise.all([
    db.from("credit_packages").select("id,code,name,credits,price_minor,currency,enabled,sort_order").order("sort_order"),
    db.from("build_operation_prices").select("operation_code,credit_cost,enabled").order("operation_code"),
    db.from("app_admin_plans").select("code,name,monthly_price_minor,currency,enabled,sort_order").order("sort_order"),
    db.from("payment_orders").select("id,purpose,amount_minor,currency,status,created_at,owner_id").order("created_at",{ascending:false}).limit(100),
    db.from("app_subscriptions").select("project_id,owner_id,status,plan_code,amount_minor,currency,current_period_end").order("updated_at",{ascending:false}).limit(100),
    db.from("construction_tariffs").select("code,label,description,price_minor,enabled,sort_order").order("sort_order"),
-   db.from("construction_quote_requests").select("id,owner_id,project_name,description,requested_features,status,created_at").order("created_at",{ascending:false}).limit(100)
+   db.from("construction_quote_requests").select("id,owner_id,project_id,project_name,description,requested_features,status,created_at").order("created_at",{ascending:false}).limit(100),
+   db.from("construction_contract_events").select("id,quote_id,owner_id,stage,title,details,created_at").order("created_at",{ascending:false}).limit(200),
+   db.from("construction_quote_change_requests").select("id,quote_id,owner_id,description,in_scope,status,created_at").order("created_at",{ascending:false}).limit(200)
   ]);
-  if(packages.error||operations.error||plans.error||payments.error||subscriptions.error||tariffs.error||quoteRequests.error) return reply({error:"admin_data_unavailable"},500);
-  return reply({credit_packages:packages.data??[],operation_prices:operations.data??[],app_admin_plans:plans.data??[],payment_orders:payments.data??[],app_subscriptions:subscriptions.data??[],construction_tariffs:tariffs.data??[],construction_quote_requests:quoteRequests.data??[]});
+  if(packages.error||operations.error||plans.error||payments.error||subscriptions.error||tariffs.error||quoteRequests.error||contractEvents.error||changeRequests.error) return reply({error:"admin_data_unavailable"},500);
+  return reply({credit_packages:packages.data??[],operation_prices:operations.data??[],app_admin_plans:plans.data??[],payment_orders:payments.data??[],app_subscriptions:subscriptions.data??[],construction_tariffs:tariffs.data??[],construction_quote_requests:quoteRequests.data??[],construction_contract_events:contractEvents.data??[],construction_quote_change_requests:changeRequests.data??[]});
  }
  let body:Record<string,unknown>; try{body=await req.json()}catch{return reply({error:"invalid_json"},400)}
  const codeOK=(v:unknown)=>typeof v==="string"&&/^[a-z0-9_-]{2,40}$/.test(v);
@@ -65,6 +67,26 @@ Deno.serve(async(req:Request)=>{
   const {error:updateError}=await db.from("construction_quote_requests").update({status:"quoted"}).eq("id",request_id);
   if(updateError)return reply({error:"construction_quote_request_update_failed"},500);
   return reply({saved:true,quote});
+ }
+ if(body.action==="add_contract_event"){
+  const {quote_id,stage,title,details}=body;
+  const stages=["building","testing","completed","paused"];
+  if(typeof quote_id!=="string"||!stages.includes(stage)||typeof title!=="string"||title.trim().length<3||title.length>160||typeof details!=="string"||details.length>5000)return reply({error:"invalid_contract_event"},400);
+  const {data:quote,error:qError}=await db.from("construction_quotes").select("id,owner_id,status,request_id").eq("id",quote_id).maybeSingle();
+  if(qError||!quote||!["paid","building","testing"].includes(quote.status))return reply({error:"contract_not_active"},404);
+  const {data:event,error}=await db.from("construction_contract_events").insert({quote_id,owner_id:quote.owner_id,stage,title:title.trim(),details:details.trim()}).select("id").single();
+  if(error||!event)return reply({error:"contract_event_save_failed"},500);
+  const quoteStatus=stage==="paused"?"building":stage;
+  await db.from("construction_quotes").update({status:quoteStatus}).eq("id",quote_id);
+  await db.from("construction_quote_requests").update({status:quoteStatus}).eq("id",quote.request_id);
+  if(stage!=="paused")await db.from("projects").update({status:stage==="completed"?"ready":"building"}).eq("owner_id",quote.owner_id).eq("id",(await db.from("construction_quote_requests").select("project_id").eq("id",quote.request_id).single()).data?.project_id);
+  return reply({saved:true,event_id:event.id});
+ }
+ if(body.action==="resolve_change_request"){
+  const {change_request_id,status,in_scope}=body;
+  if(typeof change_request_id!=="string"||!["included","new_quote_required","rejected"].includes(status)||typeof in_scope!=="boolean")return reply({error:"invalid_change_request_resolution"},400);
+  const {error}=await db.from("construction_quote_change_requests").update({status,in_scope}).eq("id",change_request_id);
+  if(error)return reply({error:"change_request_update_failed"},500);return reply({saved:true});
  }
  if(body.action==="save_app_plan"){
   const {code,name,monthly_price_minor,currency,enabled,sort_order}=body;
