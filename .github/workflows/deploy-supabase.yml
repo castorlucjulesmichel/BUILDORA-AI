@@ -1,11 +1,6 @@
 name: Deploy BUILDORA Supabase
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "supabase/migrations/**"
-      - "supabase/config.toml"
-      - ".github/workflows/deploy-supabase.yml"
 jobs:
   migrate:
     runs-on: ubuntu-latest
@@ -18,11 +13,11 @@ jobs:
         run: supabase link --project-ref "${{ secrets.SUPABASE_PROJECT_ID }}" --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      - name: Register already-applied initial migrations
+      - name: Register initial migrations already run in SQL Editor
         run: supabase migration repair --status applied 20261210000100 20261210000200
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      - name: Apply remaining migrations
+      - name: Apply migrations 003 to 007
         run: supabase db push --include-all --yes --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
