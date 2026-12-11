@@ -18,6 +18,6 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       - name: Apply migrations 003 to 007
-        run: supabase db push --linked --include-all --yes --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
+        run: supabase db push --remote --include-all --yes --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
