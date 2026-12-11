@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
     const token = await paypalToken(clientId, secret, base);
     const amount = (amountMinor / 100).toFixed(2);
     const origin = req.headers.get("origin") || Deno.env.get("PUBLIC_APP_URL") || "";
-    const safeOrigin = origin.startsWith("https://") ? origin.replace(/\\/$/, "") : "";
+    const safeOrigin = origin.startsWith("https://") ? (origin.endsWith("/") ? origin.slice(0, -1) : origin) : "";
     const response = await fetch(base + "/v2/checkout/orders", {
       method: "POST",
       headers: {
