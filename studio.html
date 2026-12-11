@@ -73,7 +73,7 @@ function insertQuickComponent(type){
  const html=code.value,lower=html.toLowerCase();let pos=lower.lastIndexOf('</main>');
  if(pos<0)pos=lower.lastIndexOf('</body>');
  if(pos<0)code.value=html+'\\n<main>\\n'+block+'\\n</main>';
- else code.value=html.slice(0,pos)+'\\n'+block+'\\n'+html.slice(pos);
+ else code.value=html.slice(0,pos)+'\n'+block+'\n'+html.slice(pos);
  document.querySelector('[data-tab="code"]').click();
  refresh();code.focus();
  state.textContent='Composant ajouté au prototype. Cliquez sur « Sauvegarder localement » pour le conserver.';
