@@ -89,6 +89,8 @@ Deno.serve(async (req) => {
   try {
     const token = await paypalToken(clientId, secret, base);
     const amount = (amountMinor / 100).toFixed(2);
+    const origin = req.headers.get("origin") || Deno.env.get("PUBLIC_APP_URL") || "";
+    const safeOrigin = origin.startsWith("https://") ? origin.replace(/\\/$/, "") : "";
     const response = await fetch(base + "/v2/checkout/orders", {
       method: "POST",
       headers: {
@@ -104,6 +106,11 @@ Deno.serve(async (req) => {
           description,
           amount: { currency_code: currency, value: amount },
         }],
+        ...(safeOrigin ? { application_context: {
+          return_url: safeOrigin + "/finance.html?paypal=return&order_id=" + encodeURIComponent(order.id),
+          cancel_url: safeOrigin + "/finance.html?paypal=cancel&order_id=" + encodeURIComponent(order.id),
+          user_action: "PAY_NOW",
+        }} : {}),
       }),
     });
     if (!response.ok) throw new Error("paypal_order_create_failed");
