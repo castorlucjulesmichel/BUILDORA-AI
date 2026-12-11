@@ -1,0 +1,15 @@
+name: Deploy BUILDORA AI Engine
+on:
+  workflow_dispatch:
+jobs:
+  deploy-ai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy authenticated AI function
+        run: supabase functions deploy buildora-ai --project-ref "${{ secrets.SUPABASE_PROJECT_ID }}" --no-verify-jwt
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
