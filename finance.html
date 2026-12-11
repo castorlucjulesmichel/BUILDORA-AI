@@ -5,16 +5,31 @@
 <article class="panel"><h2>Crédits de construction</h2><div class="value" id="credits">—</div><p class="muted">Solde de crédits disponible pour générer, modifier, tester et préparer vos applications.</p><span class="tag">Système indépendant</span><br><a class="btn" href="#packs">Voir les packs de crédits</a></article>
 <article class="panel"><h2>Abonnements des applications</h2><div class="value" id="subs">—</div><p class="muted">Abonnement mensuel distinct pour chaque application publiée et administrée par BUILDORA.</p><span class="tag">Facturation par application</span><br><a class="btn secondary" href="#apps">Voir mes applications</a></article>
 <article class="panel" id="packs"><h2>Recharger les crédits</h2><p class="muted">Les packs, prix et montants seront affichés depuis le catalogue officiel défini par l’administrateur.</p><div class="rows" id="creditCatalog"><div class="item"><span>Catalogue de crédits</span><b>Chargement…</b></div><div class="item"><span>Paiement</span><b>PayPal</b></div></div><span class="tag">Aucun paiement encaissé ici pour le moment</span></article>
-<article class="panel" id="apps"><h2>Mes abonnements d’applications</h2><p class="muted">Chaque application aura son propre statut, sa date de renouvellement et son historique de facturation.</p><div class="rows"><div class="item"><span>Applications liées</span><b id="appCount">—</b></div><div class="item"><span>État des abonnements</span><b id="subStatus">Non synchronisé</b></div></div><div class="rows" id="subscriptionList"></div></article>
+<article class="panel" id="apps"><h2>Mes abonnements d’applications</h2><p class="muted">Chaque application aura son propre statut, sa date de renouvellement et son historique de facturation.</p><div class="rows"><div class="item"><span>Applications liées</span><b id="appCount">—</b></div><div class="item"><span>État des abonnements</span><b id="subStatus">Non synchronisé</b></div></div><div class="rows" id="subscriptionList"></div><h3 style="font-size:13px;margin:18px 0 4px">Choisir un abonnement mensuel</h3><div class="rows" id="appPlanCatalog"><p class="muted">Chargement des applications et des forfaits…</p></div></article>
 <article class="panel wide"><h2>Historique des transactions et factures</h2><p class="muted">Les achats de crédits, abonnements, paiements confirmés et remboursements apparaîtront ici après connexion du service de facturation.</p><div class="rows"><div class="item"><span>Historique des paiements</span><b>En attente de connexion</b></div><div class="item"><span>Factures et reçus</span><b>En attente de connexion</b></div></div></article>
-</section><div class="notice"><b>Transparence :</b> cette page est l’interface Finance. Le traitement réel des paiements PayPal, la confirmation des transactions, les remboursements et la synchronisation des soldes ne sont pas encore activés. Aucun paiement ni abonnement n’est simulé.</div><footer>BUILDORA AI · FINANCE CLIENT · Crédits et abonnements restent séparés.</footer></main><script src="./supabase-config.js"></script><script type="module">
+</section><div class="notice" id="financeNotice"><b>Transparence :</b> les paiements ne seront crédités qu’après confirmation vérifiée par PayPal et le serveur BUILDORA. Aucun paiement ne sera simulé.</div><footer>BUILDORA AI · FINANCE CLIENT · Crédits et abonnements restent séparés.</footer></main><script src="./supabase-config.js"></script><script type="module">
 import{createClient}from"https://esm.sh/@supabase/supabase-js@2";
 const c=window.BUILDORA_SUPABASE||{};
 const money=(minor,currency)=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:currency||"USD"}).format((Number(minor)||0)/100);
 const catalog=document.getElementById("creditCatalog");
-if(c.url&&c.anonKey){
+const planCatalog=document.getElementById("appPlanCatalog");
+const notice=document.getElementById("financeNotice");
+const say=(message)=>{notice.textContent=message;};
+const button=(label,handler,disabled=false)=>{const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=label;b.disabled=disabled;b.addEventListener("click",handler);return b;};
+if(!c.url||!c.anonKey){document.getElementById("subStatus").textContent="Service Supabase non configuré";say("Le service de paiement n’est pas configuré.");}
+else{
  const db=createClient(c.url,c.anonKey);
  const{data:{session}}=await db.auth.getSession();
+ const params=new URLSearchParams(location.search);
+ const returned=params.get("paypal");
+ const returnedOrder=params.get("order_id");
+ if(returned==="return"&&returnedOrder&&session){
+  say("PayPal a renvoyé votre paiement. Vérification sécurisée en cours…");
+  const result=await db.functions.invoke("capture-paypal-order",{body:{order_id:returnedOrder}});
+  if(!result.error&&result.data?.settled){say("Paiement confirmé. Votre solde ou abonnement a été mis à jour.");}
+  else{say("Le paiement n’a pas encore pu être confirmé. Ne payez pas une deuxième fois. Réessayez en actualisant cette page ou contactez l’assistance.");}
+  history.replaceState({},"",location.pathname);
+ }else if(returned==="cancel"){say("Vous avez annulé le paiement PayPal. Aucun crédit ni abonnement n’a été ajouté.");history.replaceState({},"",location.pathname);}
  if(session){
   const r=await db.functions.invoke("account-overview",{method:"GET"});
   if(!r.error&&r.data){
@@ -24,8 +39,7 @@ if(c.url&&c.anonKey){
    document.getElementById("subs").textContent=String(apps.length);
    document.getElementById("appCount").textContent=String(apps.length);
    document.getElementById("subStatus").textContent=apps.length?"Données synchronisées":"Aucun abonnement enregistré";
-   const list=document.getElementById("subscriptionList");
-   list.replaceChildren();
+   const list=document.getElementById("subscriptionList");list.replaceChildren();
    for(const sub of apps){
     const row=document.createElement("div");row.className="item";
     const label=document.createElement("span");label.textContent="Application "+String(sub.project_id||"");
@@ -35,18 +49,38 @@ if(c.url&&c.anonKey){
   }else{document.getElementById("subStatus").textContent="Connexion indisponible";}
  }else{document.getElementById("subStatus").textContent="Connectez-vous pour consulter vos données";}
  const catalogResult=await db.functions.invoke("public-pricing-catalog",{method:"GET"});
- if(!catalogResult.error&&catalogResult.data&&Array.isArray(catalogResult.data.construction_credit_packs)){
+ if(!catalogResult.error&&catalogResult.data){
   catalog.replaceChildren();
-  const packs=catalogResult.data.construction_credit_packs;
+  const packs=Array.isArray(catalogResult.data.construction_credit_packs)?catalogResult.data.construction_credit_packs:[];
   if(!packs.length){const p=document.createElement("p");p.className="muted";p.textContent="Aucun pack actif. L’administrateur doit d’abord publier le catalogue.";catalog.append(p);}
   for(const pack of packs){
    const row=document.createElement("div");row.className="item";
    const label=document.createElement("span");
    const localized=pack.name&&typeof pack.name==="object"?(pack.name.fr||pack.name.en||pack.name.ht||pack.code):pack.name;
-   label.textContent=String(localized||pack.code)+" · "+String(pack.credits)+" crédits";
-   const price=document.createElement("b");price.textContent=money(pack.price_minor,pack.currency);
-   row.append(label,price);catalog.append(row);
+   label.textContent=String(localized||pack.code)+" · "+String(pack.credits)+" crédits · "+money(pack.price_minor,pack.currency);
+   row.append(label);
+   row.append(button("Acheter avec PayPal",async()=>{if(!session){say("Connectez-vous avant d’acheter des crédits.");return;}const b=row.querySelector("button");b.disabled=true;b.textContent="Ouverture de PayPal…";const res=await db.functions.invoke("create-paypal-order",{body:{purpose:"credit_pack",package_code:pack.code}});if(res.error||!res.data?.approval_url){b.disabled=false;b.textContent="Réessayer";say(res.data?.error||"Impossible de créer la commande PayPal.");return;}location.assign(res.data.approval_url);},!session));
+   catalog.append(row);
   }
- }else{catalog.innerHTML='<div class="item"><span>Catalogue de crédits</span><b>En attente de connexion</b></div><div class="item"><span>Paiement</span><b>PayPal</b></div>';}
-}else{document.getElementById("subStatus").textContent="Service Supabase non configuré";}
+  const plans=Array.isArray(catalogResult.data.per_app_monthly_administration)?catalogResult.data.per_app_monthly_administration:[];
+  if(!session){planCatalog.textContent="Connectez-vous pour choisir une application et payer son administration mensuelle.";}
+  else if(!plans.length){planCatalog.textContent="Aucun forfait d’administration actif. L’administrateur doit d’abord configurer les tarifs.";}
+  else{
+   const projectsResult=await db.functions.invoke("list-projects",{method:"GET"});
+   const projects=Array.isArray(projectsResult.data?.projects)?projectsResult.data.projects:[];
+   planCatalog.replaceChildren();
+   if(!projects.length){planCatalog.textContent="Aucune application enregistrée dans votre compte.";}
+   for(const project of projects){
+    const heading=document.createElement("div");heading.className="item";const name=document.createElement("b");name.textContent=project.name;heading.append(name);planCatalog.append(heading);
+    for(const plan of plans){
+     const row=document.createElement("div");row.className="item";
+     const label=document.createElement("span");const planName=plan.name&&typeof plan.name==="object"?(plan.name.fr||plan.name.en||plan.name.ht||plan.code):plan.name;label.textContent=String(planName||plan.code)+" · "+money(plan.monthly_price_minor,plan.currency)+"/mois";
+     row.append(label);
+     row.append(button("Payer avec PayPal",async()=>{const b=row.querySelector("button");b.disabled=true;b.textContent="Ouverture de PayPal…";const res=await db.functions.invoke("create-paypal-order",{body:{purpose:"app_subscription",project_id:project.id,plan_code:plan.code}});if(res.error||!res.data?.approval_url){b.disabled=false;b.textContent="Réessayer";say(res.data?.error||"Impossible de créer la commande PayPal.");return;}location.assign(res.data.approval_url);}));
+     planCatalog.append(row);
+    }
+   }
+  }
+ }else{catalog.textContent="Catalogue indisponible.";planCatalog.textContent="Forfaits indisponibles.";}
+}
 </script></body></html>
