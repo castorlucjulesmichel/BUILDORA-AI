@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.admin-finance]
 verify_jwt = false
+
+[functions.accept-construction-quote]
+verify_jwt = false
