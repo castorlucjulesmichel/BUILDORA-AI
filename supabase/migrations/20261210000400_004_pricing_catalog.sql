@@ -1,3 +1,16 @@
+-- Ensure the shared timestamp trigger function exists even if the auth bootstrap migration
+-- was previously marked applied before its function was created.
+create or replace function public.buildora_set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
 -- BUILDORA AI pricing catalog.
 -- Prices are deliberately not hard-coded: an administrator must configure them.
 create table public.credit_packages (
