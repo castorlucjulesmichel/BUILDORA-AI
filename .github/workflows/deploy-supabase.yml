@@ -1,6 +1,12 @@
 name: Deploy BUILDORA Supabase
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'supabase/migrations/**'
+      - '.github/workflows/deploy-supabase.yml'
 jobs:
   migrate:
     runs-on: ubuntu-latest
