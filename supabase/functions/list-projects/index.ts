@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
 
   const { data, error } = await supabase
     .from("projects")
-    .select("id,name,description,platforms,language,status,created_at,updated_at")
+    .select("id,name,description,target_platforms,preferred_language,status,created_at,updated_at")
     .eq("owner_id", user.id)
     .order("updated_at", { ascending: false })
     .limit(100);
