@@ -1,0 +1,17 @@
+{
+  "name": "buildora-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BUILDORA AI mobile application shell",
+  "scripts": {
+    "sync:web": "node scripts/sync-web.mjs",
+    "build:android": "npm run sync:web && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
