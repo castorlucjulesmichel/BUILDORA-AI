@@ -16,10 +16,8 @@ on:
       - 'capacitor.config.ts'
       - 'scripts/**'
       - '.github/workflows/android-release.yml'
-
 permissions:
   contents: read
-
 jobs:
   android-release:
     runs-on: ubuntu-latest
@@ -34,10 +32,10 @@ jobs:
           java-version: '21'
       - name: Verify Android signing secrets
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           test -n "$KEYSTORE_BASE64" || (echo "::error::Missing ANDROID_KEYSTORE_BASE64 repository secret"; exit 1)
           test -n "$KEYSTORE_PASSWORD" || (echo "::error::Missing ANDROID_KEYSTORE_PASSWORD repository secret"; exit 1)
@@ -51,23 +49,23 @@ jobs:
         run: npm run build:android
       - name: Configure release signing
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: \${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
+          BUILDORA_KEYSTORE_FILE: \${{ runner.temp }}/buildora-release.keystore
+          BUILDORA_KEYSTORE_PASSWORD: \${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUILDORA_KEY_ALIAS: \${{ secrets.ANDROID_KEY_ALIAS }}
+          BUILDORA_KEY_PASSWORD: \${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -e
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/buildora-release.keystore"
-          test -s "$RUNNER_TEMP/buildora-release.keystore"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$BUILDORA_KEYSTORE_FILE"
+          test -s "$BUILDORA_KEYSTORE_FILE"
           python3 - <<'PY'
           from pathlib import Path
-          import os
           p = Path("android/app/build.gradle")
           s = p.read_text()
-          if "signingConfigs" in s and "buildoraRelease" in s:
-              raise SystemExit("Release signing block already exists unexpectedly")
           block = """
-          android {
               signingConfigs {
                   buildoraRelease {
                       storeFile file(System.getenv("BUILDORA_KEYSTORE_FILE"))
@@ -77,25 +75,17 @@ jobs:
                   }
               }
           """
-          if "android {" not in s:
-              raise SystemExit("Android Gradle configuration not found")
-          s = s.replace("android {", block, 1)
+          if "android {" not in s or "buildTypes {" not in s:
+              raise SystemExit("Unsupported Android Gradle template")
+          s = s.replace("android {", "android {" + block, 1)
           marker = "buildTypes {"
-          if marker not in s:
-              raise SystemExit("Android buildTypes block not found")
           start = s.index(marker) + len(marker)
-          s = s[:start] + '\n        release { signingConfig signingConfigs.buildoraRelease }\n' + s[start:]
+          s = s[:start] + '\\n        release { signingConfig signingConfigs.buildoraRelease }\\n' + s[start:]
           p.write_text(s)
           PY
-        env:
-          BUILDORA_KEYSTORE_FILE: ${{ runner.temp }}/buildora-release.keystore
-          BUILDORA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          BUILDORA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          BUILDORA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       - name: Build signed APK and AAB
         working-directory: android
-        run: |
-          ./gradlew assembleRelease bundleRelease
+        run: ./gradlew assembleRelease bundleRelease
       - name: Verify signed outputs
         run: |
           set -e
