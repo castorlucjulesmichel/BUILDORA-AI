@@ -10,7 +10,8 @@ BUILDORA AI se yon pwojè endepandan. Li pa melanje ak MYSTRO TV, MYSTRO Shop, F
 - PWA shell ak sèvis worker.
 - Pwojè kapab rete kòm bouyon lokal; apre koneksyon Supabase, dashboard la kapab kreye epi chaje pwojè cloud yo.
 - Schema baz done pou kont, pwojè, vèsyon, fichye, travay, kredi, peman ak abònman pa aplikasyon.
-- Edge Functions pou kreye/list pwojè, li rezime kont, epi mete travay nan keu ak rezèvasyon kredi bò sèvè.
+- Edge Functions pou kreye/list pwojè, li rezime kont, mete travay nan keu ak rezèvasyon kredi bò sèvè, epi bay katalòg pri piblik ki sèlman montre opsyon admin aktive yo.
+- Migrasyon SQL 007 pou kontwòl pri admin-only, ak plan abònman chak mwa apa pou chak app kliyan.
 - Pipeline GitHub Actions ki deja konstwi yon APK debug kòm artifact tès.
 
 ## Sa ki poko fonksyone an pwodiksyon
