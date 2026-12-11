@@ -1,23 +1,23 @@
 # Implementation status
 
-## Added to source repository
-- Initial PostgreSQL data model with row-level security.
-- User registration trigger that creates a profile and zero-credit wallet.
-- Secure authenticated Edge Function to create a project and its first version.
-- No client permission to set credit balances or mark PayPal payments as paid.
+## Committed source code
+- Responsive BUILDORA dashboard and installable PWA shell.
+- Interface translation layer for French, English, Haitian Creole and Spanish.
+- Email sign-up/sign-in page prepared for Supabase Auth.
+- Local draft saving in the browser (not cloud sync).
+- PostgreSQL schema for profiles, projects, versions, files, build tasks, credit ledger, per-app subscriptions, PayPal orders and admin settings.
+- Authenticated Edge Functions to create a project with its first version and list the signed-in user's projects.
+- RLS ownership policies and a database trigger preventing users from changing their own role to admin.
+- GitHub Pages deployment workflow.
 
-## Deployment requirements
-These files are not active until the owner creates/connects the BUILDORA Supabase project, applies database migrations in order, configures function secrets and deploys the Edge Function.
+## Not live yet
+- The separate BUILDORA Supabase project has not been connected; migrations and Edge Functions have not been deployed.
+- The frontend account page remains in preview mode until the public Supabase URL and anon/publishable key are configured.
+- Dashboard drafts are saved only in the current browser/device.
+- AI generation/edit/repair workers, credit reservation and settlement, PayPal order capture and webhook verification, monthly app subscriptions, cloud file storage, web hosting, isolated APK/AAB builds and signing are not active.
+- No APK has been built or signed yet.
 
-Required public frontend configuration: Supabase project URL and anon/publishable key only.
-Server-side only: service-role key, PayPal secret/webhook credentials, AI provider key and Android signing material.
-
-The Edge Function uses the caller's JWT and database row-level security. It does not use a service-role key.
-
-## Not implemented yet
-- Sign-in/sign-up screens and session management in the frontend.
-- Cloud project list and source file storage.
-- AI generation workers and credit reservation/settlement.
-- PayPal order creation, server capture, webhook signature verification.
-- Subscription renewals, grace period and per-app suspend/restore.
-- Secure isolated web/Android build infrastructure.
+## Security
+- Never put a Supabase service-role key, PayPal secret, AI provider key or Android signing key in browser code or this public repository.
+- Customer balances, payment completion, admin settings and build execution must be controlled by trusted server-side functions.
+- Do not reuse a database from MYSTRO Shop, MYSTRO INTERNET or any other project.
