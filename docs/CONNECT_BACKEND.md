@@ -9,6 +9,7 @@ This checklist is required before real customer accounts, cloud projects, credit
    - `backend/database/003_security_hardening.sql`
    - `backend/database/004_pricing_catalog.sql`
    - `backend/database/005_build_task_credits.sql`
+   - `backend/database/006_private_project_storage.sql`
 3. Deploy Edge Functions:
    - `supabase/functions/create-project/index.ts`
    - `supabase/functions/list-projects/index.ts`
