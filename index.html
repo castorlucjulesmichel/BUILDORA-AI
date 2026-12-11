@@ -40,17 +40,41 @@ if(ready){
   const escape=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   async function loadCloud(){
     const {data:{session}}=await db.auth.getSession();
-    if(!session)return;
+    const accountLink=document.querySelector(".topright a");
+    const avatar=document.querySelector(".topright .avatar");
+    if(!session){
+      accountLink.textContent="Connexion";
+      accountLink.href="./account.html";
+      avatar.textContent="U";
+      return;
+    }
+    accountLink.textContent=session.user.email||"Mon compte";
+    accountLink.href="./account.html";
+    avatar.textContent=(session.user.email||"U").slice(0,1).toUpperCase();
+    const signOut=document.getElementById("buildoraSignOut");
+    if(signOut)signOut.onclick=async()=>{await db.auth.signOut();location.href="./account.html";};
+    else{
+      const button=document.createElement("button");
+      button.id="buildoraSignOut";
+      button.type="button";
+      button.className="btn secondary";
+      button.textContent="Déconnexion";
+      button.style.cssText="padding:8px 10px;font-size:10px";
+      button.onclick=async()=>{await db.auth.signOut();location.href="./account.html";};
+      document.querySelector(".topright").insertBefore(button,document.querySelector(".topright select"));
+    }
     const {data,error}=await db.functions.invoke("list-projects");
-    if(error||!data?.projects)return;
+    if(error||!data?.projects){
+      status.textContent="Vous êtes connecté à BUILDORA. La synchronisation des projets cloud sera disponible dès que le service serveur sera activé.";
+      status.classList.add("show");
+      return;
+    }
     const projects=data.projects;
     document.getElementById("projectCount").textContent=projects.length;
     document.getElementById("empty").style.display=projects.length?"none":"flex";
     const list=document.getElementById("projectList");
     list.hidden=!projects.length;
     list.innerHTML=projects.map(p=>'<div class="project"><div><b>'+escape(p.name)+'</b><small>'+escape((p.description||"").slice(0,150))+'</small></div><span style="color:#8a89a0">'+escape(p.status)+'</span></div>').join("");
-    document.querySelector(".topright .avatar").textContent=(session.user.email||"U").slice(0,1).toUpperCase();
-    document.querySelector(".topright a").textContent=session.user.email||"Compte";
   }
   db.auth.onAuthStateChange(()=>{loadCloud()});
   window.addEventListener("buildora-draft-saved",async()=>{
