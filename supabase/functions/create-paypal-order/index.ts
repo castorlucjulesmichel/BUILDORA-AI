@@ -58,7 +58,7 @@ Deno.serve(async (req) => {
     if (quote.status !== "accepted") return json({ error: "construction_quote_must_be_accepted" }, 409);
     amountMinor = quote.amount_minor;
     currency = String(quote.currency).trim().toUpperCase();
-    description = "BUILDORA construction contract " + quote.id;
+    description = "BUILDORA one-time construction forfait " + quote.id;
     snapshot = { construction_quote_id: quote.id };
     const { data: existing } = await admin.from("payment_orders").select("id")
       .eq("owner_id", user.id).eq("construction_quote_id", quote.id)
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
     if (error || !plan) return json({ error: "app_admin_plan_unavailable" }, 404);
     amountMinor = plan.monthly_price_minor;
     currency = String(plan.currency).trim().toUpperCase();
-    description = "BUILDORA AI monthly administration: " + project.name;
+    description = "BUILDORA monthly application forfait: " + project.name;
     snapshot = { project_id: project.id, app_admin_plan_code: plan.code };
     const { data: existing } = await admin.from("payment_orders").select("id")
       .eq("owner_id", user.id).eq("project_id", project.id).eq("purpose", "app_subscription")
