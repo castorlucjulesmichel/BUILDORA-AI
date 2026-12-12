@@ -6,6 +6,11 @@ on:
     paths:
       - 'index.html'
       - 'account.html'
+      - 'finance.html'
+      - 'finance-admin.html'
+      - 'quote.html'
+      - 'studio.html'
+      - 'integrations.html'
       - 'i18n.js'
       - 'supabase-config.js'
       - 'manifest.webmanifest'
