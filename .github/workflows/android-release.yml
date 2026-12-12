@@ -80,7 +80,7 @@ jobs:
           s = s.replace("android {", "android {" + block, 1)
           marker = "buildTypes {"
           start = s.index(marker) + len(marker)
-          s = s[:start] + '\\n        release { signingConfig signingConfigs.buildoraRelease }\\n' + s[start:]
+          s = s[:start] + "\n        release { signingConfig signingConfigs.buildoraRelease }\n" + s[start:]
           p.write_text(s)
           PY
       - name: Build signed APK and AAB
