@@ -1,86 +1,61 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17172f"><title>Finance · BUILDORA AI</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#191a31;font:14px Inter,system-ui,sans-serif}.top{background:#fff;border-bottom:1px solid #e8e8f0;padding:16px max(18px,calc((100% - 1080px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:850;letter-spacing:1.3px}.brand span{color:#6c5ce7}.top a,.link{color:#6554dc;text-decoration:none;font-weight:700;font-size:12px}.wrap{max-width:1080px;margin:auto;padding:28px 18px}.intro{background:linear-gradient(110deg,#191936,#302b61);color:white;padding:28px;border-radius:16px}.intro small{color:#b5adff;letter-spacing:1.6px;font-weight:800}.intro h1{font-size:27px;margin:10px 0}.intro p{color:#d0cde2;margin:0;line-height:1.6}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin-top:18px}.panel{background:#fff;border:1px solid #e7e8f0;border-radius:13px;padding:20px}.panel h2{font-size:16px;margin:0 0 8px}.muted{color:#85879b;font-size:12px;line-height:1.6}.value{font-size:25px;font-weight:850;margin:12px 0 4px}.tag{display:inline-block;background:#fff3d8;color:#8a6418;border-radius:20px;padding:6px 9px;font-size:10px;font-weight:800}.rows{margin-top:12px}.item{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #eeeef4;font-size:12px}.btn{display:inline-block;border:0;border-radius:8px;padding:11px 14px;background:#6c5ce7;color:#fff;text-decoration:none;font-weight:750;font-size:11px;margin-top:12px}.btn.secondary{background:#f0edff;color:#6251db}.notice{background:#fff8e9;border:1px solid #f1e2bd;color:#785b1d;border-radius:10px;padding:13px;margin-top:17px;font-size:11px;line-height:1.6}.wide{grid-column:1/-1}footer{color:#a0a2b0;font-size:10px;margin:22px 0}@media(max-width:650px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.intro h1{font-size:22px}}
-</style></head><body><header class="top"><div class="brand">BUILDORA <span>FINANCE</span></div><a href="./index.html">← Tableau de bord</a></header><main class="wrap"><section class="intro"><small>ESPACE FINANCIER CLIENT</small><h1>Gérez vos dépenses BUILDORA</h1><p>Suivez séparément vos crédits de construction et les abonnements mensuels de chacune de vos applications.</p></section><section class="grid">
-<article class="panel"><h2>Crédits de construction</h2><div class="value" id="credits">—</div><p class="muted">Solde de crédits disponible pour générer, modifier, tester et préparer vos applications.</p><span class="tag">Système indépendant</span><br><a class="btn" href="#packs">Voir les packs de crédits</a></article>
-<article class="panel"><h2>Abonnements des applications</h2><div class="value" id="subs">—</div><p class="muted">Abonnement mensuel distinct pour chaque application publiée et administrée par BUILDORA.</p><span class="tag">Facturation par application</span><br><a class="btn secondary" href="#apps">Voir mes applications</a></article>
-<article class="panel" id="packs"><h2>Recharger les crédits</h2><p class="muted">Les packs, prix et montants seront affichés depuis le catalogue officiel défini par l’administrateur.</p><div class="rows" id="creditCatalog"><div class="item"><span>Catalogue de crédits</span><b>Chargement…</b></div><div class="item"><span>Paiement</span><b>PayPal</b></div></div><span class="tag">Aucun paiement encaissé ici pour le moment</span></article>
-<article class="panel" id="apps"><h2>Mes abonnements d’applications</h2><p class="muted">Chaque application aura son propre statut, sa date de renouvellement et son historique de facturation.</p><div class="rows"><div class="item"><span>Applications liées</span><b id="appCount">—</b></div><div class="item"><span>État des abonnements</span><b id="subStatus">Non synchronisé</b></div></div><div class="rows" id="subscriptionList"></div><h3 style="font-size:13px;margin:18px 0 4px">Choisir un abonnement mensuel</h3><div class="rows" id="appPlanCatalog"><p class="muted">Chargement des applications et des forfaits…</p></div></article>
-<article class="panel wide"><h2>Historique des transactions et factures</h2><p class="muted">Les achats de crédits, abonnements, paiements confirmés et remboursements apparaîtront ici après connexion du service de facturation.</p><div class="rows"><div class="item"><span>Historique des paiements</span><b>En attente de connexion</b></div><div class="item"><span>Factures et reçus</span><b>En attente de connexion</b></div></div></article>
-</section><div class="notice" id="financeNotice"><b>Transparence :</b> les paiements ne seront crédités qu’après confirmation vérifiée par PayPal et le serveur BUILDORA. Aucun paiement ne sera simulé.</div><footer>BUILDORA AI · FINANCE CLIENT · Crédits et abonnements restent séparés.</footer></main><script src="./supabase-config.js"></script><script type="module">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17172f"><title>Forfaits et paiements · BUILDORA AI</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#191a31;font:14px Inter,system-ui,sans-serif}.top{background:#fff;border-bottom:1px solid #e8e8f0;padding:16px max(18px,calc((100% - 1000px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}.top a{color:#6554dc;text-decoration:none;font-weight:700;font-size:12px}.wrap{max-width:1000px;margin:auto;padding:26px 18px}.hero{background:linear-gradient(110deg,#191936,#302b61);color:#fff;padding:26px;border-radius:16px}.hero small{color:#b5adff;font-weight:800;letter-spacing:1.5px}.hero h1{margin:9px 0;font-size:25px}.hero p{color:#d0cde2;line-height:1.6;font-size:12px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}.card{background:#fff;border:1px solid #e7e8f0;border-radius:13px;padding:18px;min-width:0}.wide{grid-column:1/-1}.card h2{font-size:15px;margin:0 0 8px}.muted{color:#85879b;font-size:11px;line-height:1.6}.item{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #eeeef4;padding:12px 0;font-size:12px}.item:first-child{border-top:0}.btn{border:0;border-radius:8px;padding:10px 13px;background:#6655dc;color:#fff;font-weight:800;cursor:pointer;font-size:11px}.btn:disabled{opacity:.5}.notice{margin-top:14px;padding:12px;border-radius:9px;background:#fff4da;color:#795b1b;font-size:12px;line-height:1.5}.notice.good{background:#e8f7ee;color:#17653a}.pill{display:inline-block;padding:5px 8px;border-radius:20px;background:#f0edff;color:#5b4bc5;font-size:10px;font-weight:800}footer{margin:22px 0;color:#a0a2b0;font-size:10px}@media(max-width:650px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.hero h1{font-size:21px}}
+</style></head><body>
+<header class="top"><b>BUILDORA · FORFAITS</b><a href="./index.html">← Tableau de bord</a></header>
+<main class="wrap"><section class="hero"><small>ESPACE FINANCIER CLIENT</small><h1>Tous vos paiements sous forme de forfaits</h1><p>Choisissez un forfait mensuel pour l’administration de chaque application. La construction professionnelle est facturée sous forme d’un forfait unique, établi par devis et payable après votre acceptation.</p></section>
+<div id="notice" class="notice">Vérification de votre compte…</div>
+<section class="grid">
+<article class="card"><h2>Forfaits mensuels par application</h2><p class="muted">Chaque application possède son propre forfait, son statut et sa date de renouvellement.</p><div id="plans" class="muted">Chargement des forfaits…</div></article>
+<article class="card"><h2>Mes forfaits actifs</h2><p class="muted">Consultez les forfaits actuellement associés à vos applications.</p><div id="subscriptions" class="muted">Chargement…</div></article>
+<article class="card wide"><h2>Forfait de construction</h2><p class="muted">Pour faire construire une application par BUILDORA, demandez un devis. Le montant est calculé uniquement à partir de la grille tarifaire administrée. Vous verrez le prix exact et le périmètre du contrat avant de payer.</p><a class="btn" href="./quote.html" style="display:inline-block;text-decoration:none">Demander un devis de construction</a></article>
+<article class="card wide"><h2>Historique des paiements et factures</h2><p class="muted">Les paiements PayPal confirmés, en attente ou annulés apparaissent ici.</p><div id="payments" class="muted">Chargement…</div></article>
+</section><footer>BUILDORA AI · Paiements PayPal · Aucun système de crédits.</footer></main>
+<script src="./supabase-config.js?v=20261212c"></script><script type="module">
 import{createClient}from"https://esm.sh/@supabase/supabase-js@2";
-const c=window.BUILDORA_SUPABASE||{};
-const money=(minor,currency)=>new Intl.NumberFormat("fr-FR",{style:"currency",currency:currency||"USD"}).format((Number(minor)||0)/100);
-const catalog=document.getElementById("creditCatalog");
-const planCatalog=document.getElementById("appPlanCatalog");
-const notice=document.getElementById("financeNotice");
-const say=(message)=>{notice.textContent=message;};
-const button=(label,handler,disabled=false)=>{const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=label;b.disabled=disabled;b.addEventListener("click",handler);return b;};
-if(!c.url||!c.anonKey){document.getElementById("subStatus").textContent="Service Supabase non configuré";say("Le service de paiement n’est pas configuré.");}
-else{
- const db=createClient(c.url,c.anonKey);
- const{data:{session}}=await db.auth.getSession();
+const cfg=window.BUILDORA_SUPABASE||{},$=id=>document.getElementById(id),notice=$("notice");
+const db=cfg.url&&cfg.anonKey?createClient(cfg.url,cfg.anonKey):null;
+const money=(minor,currency="USD")=>new Intl.NumberFormat("fr-FR",{style:"currency",currency}).format((Number(minor)||0)/100);
+const say=(m,good=false)=>{notice.textContent=m;notice.className="notice"+(good?" good":"")};
+const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function main(){
+ if(!db){say("Le service de paiement n’est pas configuré.");return;}
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){say("Connectez-vous pour consulter et payer vos forfaits.");$("plans").textContent="Connexion requise.";$("subscriptions").textContent="Connexion requise.";return;}
  const params=new URLSearchParams(location.search);
- const returned=params.get("paypal");
- const returnedOrder=params.get("order_id");
- if(returned==="return"&&returnedOrder&&session){
-  say("PayPal a renvoyé votre paiement. Vérification sécurisée en cours…");
-  const result=await db.functions.invoke("capture-paypal-order",{body:{order_id:returnedOrder}});
-  if(!result.error&&result.data?.settled){say("Paiement confirmé. Votre solde ou abonnement a été mis à jour.");}
-  else{say("Le paiement n’a pas encore pu être confirmé. Ne payez pas une deuxième fois. Réessayez en actualisant cette page ou contactez l’assistance.");}
+ if(params.get("paypal")==="return"&&params.get("order_id")){
+  say("Vérification sécurisée du paiement PayPal…");
+  const captured=await db.functions.invoke("capture-paypal-order",{body:{order_id:params.get("order_id")}});
+  if(!captured.error&&captured.data?.settled)say("Paiement confirmé. Votre forfait a été activé.",true);
+  else say(captured.data?.error||"Le paiement n’est pas encore confirmé. Ne recommencez pas le paiement.");
   history.replaceState({},"",location.pathname);
- }else if(returned==="cancel"){say("Vous avez annulé le paiement PayPal. Aucun crédit ni abonnement n’a été ajouté.");history.replaceState({},"",location.pathname);}
- if(session){
-  const r=await db.functions.invoke("account-overview",{method:"GET"});
-  if(!r.error&&r.data){
-   const d=r.data;
-   document.getElementById("credits").textContent=String(d.credits??"—");
-   const apps=Array.isArray(d.appSubscriptions)?d.appSubscriptions:[];
-   document.getElementById("subs").textContent=String(apps.length);
-   document.getElementById("appCount").textContent=String(apps.length);
-   document.getElementById("subStatus").textContent=apps.length?"Données synchronisées":"Aucun abonnement enregistré";
-   const list=document.getElementById("subscriptionList");list.replaceChildren();
-   for(const sub of apps){
-    const row=document.createElement("div");row.className="item";
-    const label=document.createElement("span");label.textContent="Application "+String(sub.project_id||"");
-    const status=document.createElement("b");status.textContent=String(sub.status||"Inconnu");
-    row.append(label,status);list.append(row);
-   }
-  }else{document.getElementById("subStatus").textContent="Connexion indisponible";}
- }else{document.getElementById("subStatus").textContent="Connectez-vous pour consulter vos données";}
- const catalogResult=await db.functions.invoke("public-pricing-catalog",{method:"GET"});
- if(!catalogResult.error&&catalogResult.data){
-  catalog.replaceChildren();
-  const packs=Array.isArray(catalogResult.data.construction_credit_packs)?catalogResult.data.construction_credit_packs:[];
-  if(!packs.length){const p=document.createElement("p");p.className="muted";p.textContent="Aucun pack actif. L’administrateur doit d’abord publier le catalogue.";catalog.append(p);}
-  for(const pack of packs){
+ }else if(params.get("paypal")==="cancel"){say("Paiement annulé. Aucun forfait n’a été activé.");history.replaceState({},"",location.pathname);}
+ const [overview,catalog,projectResult]=await Promise.all([
+  db.functions.invoke("account-overview",{method:"GET"}),
+  db.functions.invoke("public-pricing-catalog",{method:"GET"}),
+  db.functions.invoke("list-projects",{method:"GET"})
+ ]);
+ if(overview.error||catalog.error){say("Impossible de charger les informations financières.");return;}
+ const d=overview.data||{},plans=Array.isArray(catalog.data?.forfaits)?catalog.data.forfaits:[],projects=Array.isArray(projectResult.data?.projects)?projectResult.data.projects:[];
+ const subs=Array.isArray(d.appSubscriptions)?d.appSubscriptions:[];
+ $("subscriptions").innerHTML=subs.length?subs.map(s=>'<div class="item"><span><b>'+safe(s.plan_code||"Forfait")+'</b><br><span class="muted">Application : '+safe(projects.find(p=>p.id===s.project_id)?.name||s.project_id)+'</span><br><span class="muted">Expire : '+safe(s.current_period_end||"—")+'</span></span><span class="pill">'+safe(s.status)+'</span></div>').join(""):"Aucun forfait actif pour le moment.";
+ const box=$("plans");box.replaceChildren();
+ if(!plans.length)box.textContent="Aucun forfait mensuel publié. Contactez l’administrateur.";
+ else if(!projects.length)box.textContent="Créez d’abord une application dans votre espace BUILDORA.";
+ else for(const project of projects){
+  const heading=document.createElement("div");heading.className="item";const label=document.createElement("b");label.textContent=project.name;heading.append(label);box.append(heading);
+  for(const plan of plans){
    const row=document.createElement("div");row.className="item";
-   const label=document.createElement("span");
-   const localized=pack.name&&typeof pack.name==="object"?(pack.name.fr||pack.name.en||pack.name.ht||pack.code):pack.name;
-   label.textContent=String(localized||pack.code)+" · "+String(pack.credits)+" crédits · "+money(pack.price_minor,pack.currency);
-   row.append(label);
-   row.append(button("Acheter avec PayPal",async()=>{if(!session){say("Connectez-vous avant d’acheter des crédits.");return;}const b=row.querySelector("button");b.disabled=true;b.textContent="Ouverture de PayPal…";const res=await db.functions.invoke("create-paypal-order",{body:{purpose:"credit_pack",package_code:pack.code}});if(res.error||!res.data?.approval_url){b.disabled=false;b.textContent="Réessayer";say(res.data?.error||"Impossible de créer la commande PayPal.");return;}location.assign(res.data.approval_url);},!session));
-   catalog.append(row);
+   const info=document.createElement("span");const planName=typeof plan.name==="object"?(plan.name.fr||plan.name.en||plan.code):plan.name;info.textContent=String(planName||plan.code)+" · "+money(plan.monthly_price_minor,plan.currency)+"/mois";
+   const b=document.createElement("button");b.className="btn";b.textContent="Choisir ce forfait";
+   b.onclick=async()=>{b.disabled=true;b.textContent="Ouverture de PayPal…";const res=await db.functions.invoke("create-paypal-order",{body:{purpose:"app_subscription",project_id:project.id,plan_code:plan.code}});if(res.error||!res.data?.approval_url){b.disabled=false;b.textContent="Réessayer";say(res.data?.error||"Impossible de créer le paiement PayPal.");return;}location.assign(res.data.approval_url);};
+   row.append(info,b);box.append(row);
   }
-  const plans=Array.isArray(catalogResult.data.per_app_monthly_administration)?catalogResult.data.per_app_monthly_administration:[];
-  if(!session){planCatalog.textContent="Connectez-vous pour choisir une application et payer son administration mensuelle.";}
-  else if(!plans.length){planCatalog.textContent="Aucun forfait d’administration actif. L’administrateur doit d’abord configurer les tarifs.";}
-  else{
-   const projectsResult=await db.functions.invoke("list-projects",{method:"GET"});
-   const projects=Array.isArray(projectsResult.data?.projects)?projectsResult.data.projects:[];
-   planCatalog.replaceChildren();
-   if(!projects.length){planCatalog.textContent="Aucune application enregistrée dans votre compte.";}
-   for(const project of projects){
-    const heading=document.createElement("div");heading.className="item";const name=document.createElement("b");name.textContent=project.name;heading.append(name);planCatalog.append(heading);
-    for(const plan of plans){
-     const row=document.createElement("div");row.className="item";
-     const label=document.createElement("span");const planName=plan.name&&typeof plan.name==="object"?(plan.name.fr||plan.name.en||plan.name.ht||plan.code):plan.name;label.textContent=String(planName||plan.code)+" · "+money(plan.monthly_price_minor,plan.currency)+"/mois";
-     row.append(label);
-     row.append(button("Payer avec PayPal",async()=>{const b=row.querySelector("button");b.disabled=true;b.textContent="Ouverture de PayPal…";const res=await db.functions.invoke("create-paypal-order",{body:{purpose:"app_subscription",project_id:project.id,plan_code:plan.code}});if(res.error||!res.data?.approval_url){b.disabled=false;b.textContent="Réessayer";say(res.data?.error||"Impossible de créer la commande PayPal.");return;}location.assign(res.data.approval_url);}));
-     planCatalog.append(row);
-    }
-   }
-  }
- }else{catalog.textContent="Catalogue indisponible.";planCatalog.textContent="Forfaits indisponibles.";}
+ }
+ const payments=Array.isArray(d.payments)?d.payments:[];
+ $("payments").innerHTML=payments.length?payments.map(p=>'<div class="item"><span><b>'+(p.purpose==="construction_quote"?"Forfait de construction":"Forfait mensuel d’application")+'</b><br><span class="muted">'+safe(new Date(p.created_at).toLocaleString("fr-FR"))+' · '+safe(p.id)+'</span></span><span><b>'+money(p.amount_minor,p.currency)+'</b><br><span class="pill">'+safe(p.status)+'</span></span></div>').join(""):"Aucun paiement enregistré.";
+ if(!params.has("paypal"))say("Compte synchronisé. Tous les règlements sont présentés comme des forfaits.",true);
 }
+main().catch(e=>say("Erreur de chargement : "+(e.message||"service indisponible")));
 </script></body></html>
