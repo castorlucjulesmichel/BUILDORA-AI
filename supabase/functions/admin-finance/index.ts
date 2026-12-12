@@ -16,9 +16,7 @@ Deno.serve(async(req:Request)=>{
  if(profileError) return reply({error:"admin_check_failed"},500);
  if(profile?.role!=="admin") return reply({error:"admin_access_required"},403);
  if(req.method==="GET"){
-  const [packages,operations,plans,payments,subscriptions,tariffs,quoteRequests,contractEvents,changeRequests,quotes]=await Promise.all([
-   db.from("credit_packages").select("id,code,name,credits,price_minor,currency,enabled,sort_order").order("sort_order"),
-   db.from("build_operation_prices").select("operation_code,credit_cost,enabled").order("operation_code"),
+  const [plans,payments,subscriptions,tariffs,quoteRequests,contractEvents,changeRequests,quotes]=await Promise.all([
    db.from("app_admin_plans").select("code,name,monthly_price_minor,currency,enabled,sort_order").order("sort_order"),
    db.from("payment_orders").select("id,purpose,amount_minor,currency,status,created_at,owner_id").order("created_at",{ascending:false}).limit(100),
    db.from("app_subscriptions").select("project_id,owner_id,status,plan_code,amount_minor,currency,current_period_end").order("updated_at",{ascending:false}).limit(100),
@@ -28,25 +26,13 @@ Deno.serve(async(req:Request)=>{
    db.from("construction_quote_change_requests").select("id,quote_id,owner_id,description,in_scope,status,created_at").order("created_at",{ascending:false}).limit(200),
    db.from("construction_quotes").select("id,request_id,owner_id,amount_minor,currency,status,scope_of_work,exclusions").order("created_at",{ascending:false}).limit(100)
   ]);
-  if(packages.error||operations.error||plans.error||payments.error||subscriptions.error||tariffs.error||quoteRequests.error||contractEvents.error||changeRequests.error||quotes.error) return reply({error:"admin_data_unavailable"},500);
-  return reply({credit_packages:packages.data??[],operation_prices:operations.data??[],app_admin_plans:plans.data??[],payment_orders:payments.data??[],app_subscriptions:subscriptions.data??[],construction_tariffs:tariffs.data??[],construction_quote_requests:quoteRequests.data??[],construction_contract_events:contractEvents.data??[],construction_quote_change_requests:changeRequests.data??[],construction_quotes:quotes.data??[]});
+  if(plans.error||payments.error||subscriptions.error||tariffs.error||quoteRequests.error||contractEvents.error||changeRequests.error||quotes.error) return reply({error:"admin_data_unavailable"},500);
+  return reply({app_admin_plans:plans.data??[],payment_orders:payments.data??[],app_subscriptions:subscriptions.data??[],construction_tariffs:tariffs.data??[],construction_quote_requests:quoteRequests.data??[],construction_contract_events:contractEvents.data??[],construction_quote_change_requests:changeRequests.data??[],construction_quotes:quotes.data??[]});
  }
  let body:Record<string,unknown>; try{body=await req.json()}catch{return reply({error:"invalid_json"},400)}
  const codeOK=(v:unknown)=>typeof v==="string"&&/^[a-z0-9_-]{2,40}$/.test(v);
  const currencyOK=(v:unknown)=>typeof v==="string"&&/^[A-Z]{3}$/.test(v);
  const nameOK=(v:unknown)=>v!==null&&typeof v==="object"&&!Array.isArray(v);
- if(body.action==="save_credit_package"){
-  const {code,name,credits,price_minor,currency,enabled,sort_order}=body;
-  if(!codeOK(code)||!nameOK(name)||!Number.isInteger(credits)||Number(credits)<=0||!Number.isInteger(price_minor)||Number(price_minor)<=0||!currencyOK(currency)||typeof enabled!=="boolean"||!Number.isInteger(sort_order)) return reply({error:"invalid_credit_package"},400);
-  const {error}=await db.from("credit_packages").upsert({code,name,credits,price_minor,currency,enabled,sort_order},{onConflict:"code"});
-  if(error)return reply({error:"credit_package_save_failed"},500); return reply({saved:true});
- }
- if(body.action==="save_operation_price"){
-  const {operation_code,credit_cost,enabled}=body, allowed=["generate","modify","test","repair","web_build","android_build","deploy"];
-  if(typeof operation_code!=="string"||!allowed.includes(operation_code)||!Number.isInteger(credit_cost)||Number(credit_cost)<0||typeof enabled!=="boolean")return reply({error:"invalid_operation_price"},400);
-  const {error}=await db.from("build_operation_prices").upsert({operation_code,credit_cost,enabled,updated_by:authData.user.id},{onConflict:"operation_code"});
-  if(error)return reply({error:"operation_price_save_failed"},500); return reply({saved:true});
- }
  if(body.action==="save_construction_tariff"){
   const {code,label,description,price_minor,enabled,sort_order}=body;
   if(!codeOK(code)||!nameOK(label)||!nameOK(description)||!Number.isInteger(price_minor)||Number(price_minor)<0||typeof enabled!=="boolean"||!Number.isInteger(sort_order))return reply({error:"invalid_construction_tariff"},400);
