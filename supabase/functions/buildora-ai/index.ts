@@ -34,8 +34,14 @@ Deno.serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const groqKey = Deno.env.get("GROQ_API_KEY");
   const openaiKey = Deno.env.get("OPENAI_API_KEY");
-  if (!url || !anon || !service || !openaiKey) return json({ error: "ai_backend_not_configured" }, 503);
+  const aiKey = groqKey || openaiKey;
+  const aiBaseUrl = groqKey ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1";
+  const aiModel = groqKey ? "openai/gpt-oss-120b" : "gpt-4.1-mini";
+  if (!url || !anon || !service || !aiKey) {
+    return json({ error: "ai_provider_key_missing", message: "Configure GROQ_API_KEY (recommended) or OPENAI_API_KEY in Supabase secrets." }, 503);
+  }
 
   const userDb = createClient(url, anon, {
     global: { headers: { Authorization: authorization } },
@@ -91,11 +97,11 @@ Deno.serve(async (req) => {
       "User request:\n" + prompt,
     ].filter(Boolean).join("\n\n");
 
-    const aiResponse = await fetch("https://api.openai.com/v1/chat/completions", {
+    const aiResponse = await fetch(aiBaseUrl + "/chat/completions", {
       method: "POST",
-      headers: { "Authorization": "Bearer " + openaiKey, "Content-Type": "application/json" },
+      headers: { "Authorization": "Bearer " + aiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: "gpt-4.1-mini",
+        model: aiModel,
         temperature: 0.2,
         response_format: { type: "json_object" },
         messages: [
@@ -116,7 +122,7 @@ Deno.serve(async (req) => {
     const { data: version, error: versionError } = await admin.from("project_versions").insert({
       project_id: projectId, version_number: versionNumber,
       label: mode === "modify" ? "Modification IA " + versionNumber : "Génération IA " + versionNumber,
-      source_manifest: { generator: "buildora-ai", model: "gpt-4.1-mini", files: files.map((f) => f.path) },
+      source_manifest: { generator: "buildora-ai", model: aiModel, files: files.map((f) => f.path) },
       created_by: user.id,
     }).select("id").single();
     if (versionError || !version) throw new Error("version_save_failed");
