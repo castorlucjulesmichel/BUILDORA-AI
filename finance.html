@@ -54,7 +54,7 @@ async function main(){
   }
  }
  const payments=Array.isArray(d.payments)?d.payments:[];
- $("payments").innerHTML=payments.length?payments.map(p=>'<div class="item"><span><b>'+(p.purpose==="construction_quote"?"Forfait de construction":"Forfait mensuel d’application")+'</b><br><span class="muted">'+safe(new Date(p.created_at).toLocaleString("fr-FR"))+' · '+safe(p.id)+'</span></span><span><b>'+money(p.amount_minor,p.currency)+'</b><br><span class="pill">'+safe(p.status)+'</span></span></div>').join(""):"Aucun paiement enregistré.";
+ $("payments").innerHTML=payments.length?payments.map(p=>'<div class="item"><span><b>'+(p.purpose==="construction_quote"?"Forfait de construction":p.purpose==="app_subscription"?"Forfait mensuel d’application":"Ancien paiement")+'</b><br><span class="muted">'+safe(new Date(p.created_at).toLocaleString("fr-FR"))+' · '+safe(p.id)+'</span></span><span><b>'+money(p.amount_minor,p.currency)+'</b><br><span class="pill">'+safe(p.status)+'</span></span></div>').join(""):"Aucun paiement enregistré.";
  if(!params.has("paypal"))say("Compte synchronisé. Tous les règlements sont présentés comme des forfaits.",true);
 }
 main().catch(e=>say("Erreur de chargement : "+(e.message||"service indisponible")));
