@@ -44,7 +44,7 @@ async function generateWithGemini(project: {name: string; description?: string |
   const instruction = [
     "You are BUILDORA AI, a senior full-stack application generator.",
     "Create a useful, runnable application implementation, not a mockup description.",
-    "Return ONLY valid JSON matching {\\"files\\":[{\\"path\\":string,\\"content\\":string}]}. No markdown fences.",
+    "Return ONLY a valid JSON object containing a files array. Each array item must have path and content string fields. No markdown fences.",
     "Generate between 1 and 40 files. Include index.html when a web frontend is appropriate.",
     "Use relative paths only. Keep secrets out of generated client files.",
     "Use accessible responsive UI, clean maintainable code, and real working interactions.",
@@ -55,7 +55,7 @@ async function generateWithGemini(project: {name: string; description?: string |
     "Target platforms: " + JSON.stringify(project.target_platforms ?? []),
     "Operation: " + mode,
     "User request: " + prompt,
-    mode === "modify" && currentCode ? "Current project code to modify:\\n" + currentCode : "Create the project from the request."
+    mode === "modify" && currentCode ? "Current project code to modify:\n" + currentCode : "Create the project from the request."
   ].join("\n\n");
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
     method: "POST",
