@@ -106,8 +106,16 @@ jobs:
           AAB=android/app/build/outputs/bundle/release/app-release.aab
           test -s "$APK"
           test -s "$AAB"
-          apksigner verify --verbose "$APK"
-          jarsigner -verify "$AAB"
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::Android SDK apksigner was not found under $SDK_ROOT/build-tools"
+            find /usr/local/lib/android/sdk /opt/android-sdk "$HOME/Android/Sdk" -type f -name apksigner 2>/dev/null || true
+            exit 1
+          fi
+          echo "Using APK signature verifier: $APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          jarsigner -verify -verbose "$AAB"
       - name: Upload signed Android packages
         uses: actions/upload-artifact@v4
         with:
