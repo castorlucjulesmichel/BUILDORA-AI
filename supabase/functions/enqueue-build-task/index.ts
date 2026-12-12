@@ -33,20 +33,18 @@ Deno.serve(async (req) => {
   const { data: project, error: projectError } = await userDb.from("projects").select("id").eq("id", projectId).eq("owner_id", user.id).maybeSingle();
   if (projectError || !project) return Response.json({ error: "project_not_found" }, { status: 404, headers });
 
-  const { data: pricing, error: priceError } = await admin.from("build_operation_prices")
-    .select("credit_cost,enabled").eq("operation_code", taskType).maybeSingle();
-  if (priceError || !pricing || !pricing.enabled) return Response.json({ error: "operation_not_available" }, { status: 409, headers });
-
-  const { data: taskId, error: reserveError } = await admin.rpc("buildora_reserve_task", {
-    p_user_id: user.id,
-    p_project_id: projectId,
-    p_task_type: taskType,
-    p_input: input,
-    p_credit_cost: pricing.credit_cost,
-  });
-  if (reserveError) {
-    const status = reserveError.message?.includes("insufficient_credits") ? 402 : 400;
-    return Response.json({ error: status === 402 ? "insufficient_credits" : "task_could_not_be_queued" }, { status, headers });
+  const { data: subscription, error: subscriptionError } = await admin.from("app_subscriptions")
+    .select("status,current_period_end").eq("project_id", projectId).eq("owner_id", user.id).maybeSingle();
+  if (subscriptionError) return Response.json({ error: "forfait_check_failed" }, { status: 500, headers });
+  if (!subscription || subscription.status !== "active" || !subscription.current_period_end ||
+      new Date(subscription.current_period_end).getTime() <= Date.now()) {
+    return Response.json({ error: "forfait_required" }, { status: 402, headers });
   }
-  return Response.json({ task_id: taskId, status: "queued", credits_reserved: pricing.credit_cost, message: "Task queued. A configured BUILDORA worker must process it." }, { status: 202, headers });
+
+  const { data: task, error: taskError } = await admin.from("build_tasks").insert({
+    project_id: projectId, owner_id: user.id, task_type: taskType,
+    input, status: "queued", credits_reserved: 0, credits_charged: 0,
+  }).select("id").single();
+  if (taskError || !task) return Response.json({ error: "task_could_not_be_queued" }, { status: 500, headers });
+  return Response.json({ task_id: task.id, status: "queued", billing: "forfait", message: "Task queued. A configured BUILDORA worker must process it." }, { status: 202, headers });
 });
