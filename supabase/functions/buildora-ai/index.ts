@@ -58,18 +58,20 @@ Deno.serve(async (req) => {
   if (!project) return json({ error: "project_not_found" }, 404);
 
   const operation = mode === "modify" ? "modify" : "generate";
-  const { data: price, error: priceError } = await admin.from("build_operation_prices")
-    .select("credit_cost,enabled").eq("operation_code", operation).maybeSingle();
-  if (priceError || !price || !price.enabled) return json({ error: "operation_not_enabled_by_admin" }, 409);
-
-  const { data: taskId, error: reserveError } = await admin.rpc("buildora_reserve_task", {
-    p_user_id: user.id, p_project_id: projectId, p_task_type: operation,
-    p_input: { prompt, mode }, p_credit_cost: price.credit_cost,
-  });
-  if (reserveError) {
-    const insufficient = reserveError.message?.includes("insufficient_credits");
-    return json({ error: insufficient ? "insufficient_credits" : "task_reservation_failed" }, insufficient ? 402 : 400);
+  const { data: subscription, error: subscriptionError } = await admin.from("app_subscriptions")
+    .select("status,current_period_end").eq("project_id", projectId).eq("owner_id", user.id).maybeSingle();
+  if (subscriptionError) return json({ error: "forfait_check_failed" }, 500);
+  if (!subscription || subscription.status !== "active" || !subscription.current_period_end ||
+      new Date(subscription.current_period_end).getTime() <= Date.now()) {
+    return json({ error: "forfait_required" }, 402);
   }
+
+  const { data: task, error: taskError } = await admin.from("build_tasks").insert({
+    project_id: projectId, owner_id: user.id, task_type: operation,
+    input: { prompt, mode }, status: "queued", credits_reserved: 0, credits_charged: 0,
+  }).select("id").single();
+  if (taskError || !task) return json({ error: "task_create_failed" }, 500);
+  const taskId = task.id;
 
   try {
     await admin.from("build_tasks").update({ status: "running", started_at: new Date().toISOString() }).eq("id", taskId);
@@ -147,6 +149,6 @@ Deno.serve(async (req) => {
     await admin.rpc("buildora_refund_failed_task", {
       p_task_id: taskId, p_error_code: "ai_generation_failed", p_error_message: message,
     });
-    return json({ error: message, task_id: taskId, credits_refunded: true }, 502);
+    return json({ error: message, task_id: taskId, billing: "forfait" }, 502);
   }
 });
