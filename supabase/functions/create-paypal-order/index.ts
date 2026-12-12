@@ -41,23 +41,14 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return json({ error: "invalid_json" }, 400); }
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  const purpose = body.purpose === "app_subscription" ? "app_subscription" : body.purpose === "credit_pack" ? "credit_pack" : body.purpose === "construction_quote" ? "construction_quote" : "";
+  const purpose = body.purpose === "app_subscription" ? "app_subscription" : body.purpose === "construction_quote" ? "construction_quote" : "";
   if (!purpose) return json({ error: "invalid_payment_purpose" }, 400);
 
   let amountMinor = 0;
   let currency = "USD";
   let description = "";
   let snapshot: Record<string, unknown> = {};
-  if (purpose === "credit_pack") {
-    const code = typeof body.package_code === "string" ? body.package_code : "";
-    const { data: pack, error } = await admin.from("credit_packages")
-      .select("id,code,credits,price_minor,currency,enabled").eq("code", code).eq("enabled", true).maybeSingle();
-    if (error || !pack) return json({ error: "credit_pack_unavailable" }, 404);
-    amountMinor = pack.price_minor;
-    currency = String(pack.currency).trim().toUpperCase();
-    description = "BUILDORA AI construction credits";
-    snapshot = { credit_package_id: pack.id, credits_to_grant: pack.credits };
-  } else if (purpose === "construction_quote") {
+  if (purpose === "construction_quote") {
     const quoteId = typeof body.quote_id === "string" ? body.quote_id : "";
     if (!quoteId) return json({ error: "quote_id_required" }, 400);
     const { data: quote, error } = await admin.from("construction_quotes")
