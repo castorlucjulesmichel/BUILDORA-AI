@@ -1,4 +1,4 @@
-// Returns the signed-in user's own profile, credit balance and app subscriptions.
+// Returns the signed-in user's profile, forfait subscriptions and payment history.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const headers = {
@@ -23,17 +23,17 @@ Deno.serve(async (req) => {
   const { data: { user }, error: authError } = await db.auth.getUser();
   if (authError || !user) return Response.json({ error: "invalid_session" }, { status: 401, headers });
 
-  const [profile, wallet, subscriptions] = await Promise.all([
+  const [profile, subscriptions, payments] = await Promise.all([
     db.from("profiles").select("display_name,preferred_language,created_at").eq("id", user.id).maybeSingle(),
-    db.from("credit_wallets").select("balance").eq("user_id", user.id).maybeSingle(),
     db.from("app_subscriptions").select("project_id,status,plan_code,amount_minor,currency,current_period_end").eq("owner_id", user.id),
+    db.from("payment_orders").select("id,purpose,amount_minor,currency,status,created_at").eq("owner_id", user.id).order("created_at", { ascending: false }).limit(100),
   ]);
-  if (profile.error || wallet.error || subscriptions.error) {
+  if (profile.error || subscriptions.error || payments.error) {
     return Response.json({ error: "account_data_unavailable" }, { status: 500, headers });
   }
   return Response.json({
     account: { id: user.id, email: user.email, profile: profile.data },
-    credits: wallet.data?.balance ?? 0,
     appSubscriptions: subscriptions.data ?? [],
+    payments: payments.data ?? [],
   }, { headers: { ...headers, "Content-Type": "application/json" } });
 });
