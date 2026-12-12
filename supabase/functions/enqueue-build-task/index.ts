@@ -33,11 +33,16 @@ Deno.serve(async (req) => {
   const { data: project, error: projectError } = await userDb.from("projects").select("id").eq("id", projectId).eq("owner_id", user.id).maybeSingle();
   if (projectError || !project) return Response.json({ error: "project_not_found" }, { status: 404, headers });
 
-  const { data: subscription, error: subscriptionError } = await admin.from("app_subscriptions")
-    .select("status,current_period_end").eq("project_id", projectId).eq("owner_id", user.id).maybeSingle();
-  if (subscriptionError) return Response.json({ error: "forfait_check_failed" }, { status: 500, headers });
-  if (!subscription || subscription.status !== "active" || !subscription.current_period_end ||
-      new Date(subscription.current_period_end).getTime() <= Date.now()) {
+  const [{ data: subscription, error: subscriptionError }, { data: constructionContract, error: contractError }] = await Promise.all([
+    admin.from("app_subscriptions").select("status,current_period_end")
+      .eq("project_id", projectId).eq("owner_id", user.id).maybeSingle(),
+    admin.from("construction_quote_requests").select("id")
+      .eq("project_id", projectId).eq("owner_id", user.id).eq("status", "building").maybeSingle(),
+  ]);
+  if (subscriptionError || contractError) return Response.json({ error: "forfait_check_failed" }, { status: 500, headers });
+  const activeSubscription = subscription?.status === "active" && subscription.current_period_end &&
+    new Date(subscription.current_period_end).getTime() > Date.now();
+  if (!activeSubscription && !constructionContract) {
     return Response.json({ error: "forfait_required" }, { status: 402, headers });
   }
 
