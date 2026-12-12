@@ -25,6 +25,19 @@ function safeFiles(value: unknown) {
   });
 }
 
+
+function buildTemplate(name: string, prompt: string) {
+ const safeName=name.replace(/[<>]/g, '').slice(0,120);
+ const safePrompt=prompt.replace(/[<>]/g, '').slice(0,1000);
+ const social=/facebook|social|réseau|reseau|communauté|community|publication|amis/i.test(prompt);
+ const learning=/learn|learna|école|ecole|cours|formation|education|éducation|quiz/i.test(prompt);
+ const shop=/market|marché|marche|commerce|boutique|e-commerce|ecommerce|shop|vente|produit/i.test(prompt);
+ const kind=social?'Réseau social':learning?'Plateforme éducative':shop?'Marché international':'Application professionnelle';
+ const features=social?'<section><h2>Fil d’actualité</h2><textarea id="post" placeholder="Quoi de neuf ?"></textarea><button onclick="addPost()">Publier</button><div id="feed"></div></section>':learning?'<section><h2>Mes formations</h2><article><h3>Compétences numériques</h3><p>Leçons et progression.</p><button onclick="alert(\'Cours sélectionné\')">Commencer</button></article><article><h3>Entrepreneuriat</h3><p>Apprendre à créer un projet.</p></article><section><h2>Quiz</h2><p>Quel choix protège un compte ?</p><button onclick="document.getElementById(\'result\').textContent=\'Bonne réponse\'">Mot de passe unique et fort</button><p id="result"></p></section>':shop?'<section><h2>Produits du marché</h2><article><h3>Accessoires</h3><p>À partir de $19</p><button onclick="addCart(\'Accessoires\')">Ajouter au panier</button></article><article><h3>Ressources numériques</h3><p>À partir de $9</p><button onclick="addCart(\'Ressources numériques\')">Ajouter au panier</button></article><p id="cart"></p></section>':'<section><h2>Services</h2><article><h3>Présentation</h3><p>Présentez votre activité et vos services.</p></article><article><h3>Contact</h3><input placeholder="Nom"><input placeholder="E-mail"><textarea placeholder="Message"></textarea></article></section>';
+ const js=social?"function addPost(){var t=document.getElementById('post').value;if(!t)return;var a=JSON.parse(localStorage.getItem('bposts')||'[]');a.unshift(t);localStorage.setItem('bposts',JSON.stringify(a));draw()}function draw(){var a=JSON.parse(localStorage.getItem('bposts')||'[]');document.getElementById('feed').innerHTML=a.map(x=>'<article><p>'+x.replace(/[<>]/g,'')+'</p><button onclick=\\\"this.textContent=\\\\'Aimé\\\\'\\\">J’aime</button></article>').join('')}draw();":shop?"var cart=[];function addCart(x){cart.push(x);document.getElementById('cart').textContent='Panier : '+cart.join(', ')}":"";
+ return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safeName+'</title><style>body{font:16px Arial;margin:0;background:#f3f5fb;color:#18213a}.top{background:#151d42;color:white;padding:22px}.wrap{max-width:900px;margin:auto;padding:24px}.hero,section,article{background:white;border-radius:14px;padding:20px;margin:14px 0}.hero{background:linear-gradient(120deg,#27316f,#6556d8);color:white}button{background:#5c50d6;color:white;border:0;border-radius:8px;padding:11px;margin:5px}input,textarea{display:block;width:95%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:8px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}</style></head><body><header class="top"><b>'+safeName+'</b></header><main class="wrap"><div class="hero"><h1>'+kind+'</h1><p>'+safePrompt+'</p></div>'+features+'</main><footer style="text-align:center;padding:20px">Prototype BUILDORA · Démonstration locale</footer><script>'+js+'</script></body></html>';
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -34,14 +47,7 @@ Deno.serve(async (req) => {
   const url = Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const groqKey = Deno.env.get("GROQ_API_KEY");
-  const openaiKey = Deno.env.get("OPENAI_API_KEY");
-  const aiKey = groqKey || openaiKey;
-  const aiBaseUrl = groqKey ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1";
-  const aiModel = groqKey ? "openai/gpt-oss-120b" : "gpt-4.1-mini";
-  if (!url || !anon || !service || !aiKey) {
-    return json({ error: "ai_provider_key_missing", message: "Configure GROQ_API_KEY (recommended) or OPENAI_API_KEY in Supabase secrets." }, 503);
-  }
+  if (!url || !anon || !service) return json({ error: "backend_not_configured" }, 503);
 
   const userDb = createClient(url, anon, {
     global: { headers: { Authorization: authorization } },
@@ -84,45 +90,16 @@ Deno.serve(async (req) => {
 
   try {
     await admin.from("build_tasks").update({ status: "running", started_at: new Date().toISOString() }).eq("id", taskId);
-    const instructions = [
-      "You are BUILDORA AI, a senior full-stack application generator.",
-      "Return ONLY valid JSON with shape {\"files\":[{\"path\":\"index.html\",\"content\":\"...\"}]} .",
-      "Generate complete, polished, responsive, accessible application source files, not explanations.",
-      "Use plain HTML, CSS and browser JavaScript unless the user explicitly asks for another stack.",
-      "Include index.html. Do not include secrets, external credentials, fake payment confirmations, or claims that unconfigured services work.",
-      "Keep all paths relative and safe. Prefer a complete runnable web app.",
-      "User language: " + project.preferred_language + ". Target platforms: " + project.target_platforms.join(", ") + ".",
-      "Project: " + project.name + ". Existing description: " + project.description,
-      mode === "modify" ? "Modify the existing code according to the request. Preserve existing working features. Existing index.html:\n" + currentCode : "",
-      "User request:\n" + prompt,
-    ].filter(Boolean).join("\n\n");
-
-    const aiResponse = await fetch(aiBaseUrl + "/chat/completions", {
-      method: "POST",
-      headers: { "Authorization": "Bearer " + aiKey, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: aiModel,
-        temperature: 0.2,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: "Create production-minded application source. Return strict JSON only." },
-          { role: "user", content: instructions },
-        ],
-      }),
-    });
-    if (!aiResponse.ok) throw new Error("ai_provider_error_" + aiResponse.status);
-    const aiData = await aiResponse.json();
-    const raw = aiData.choices?.[0]?.message?.content;
-    if (typeof raw !== "string") throw new Error("empty_ai_response");
-    const files = safeFiles(JSON.parse(raw));
+    const generated = mode === "modify" && currentCode.trim().length > 100 ? currentCode : buildTemplate(project.name, prompt);
+    const files = safeFiles({ files: [{ path: "index.html", content: generated }] });
 
     const { data: latest } = await admin.from("project_versions").select("version_number")
       .eq("project_id", projectId).order("version_number", { ascending: false }).limit(1).maybeSingle();
     const versionNumber = (latest?.version_number ?? 0) + 1;
     const { data: version, error: versionError } = await admin.from("project_versions").insert({
       project_id: projectId, version_number: versionNumber,
-      label: mode === "modify" ? "Modification IA " + versionNumber : "Génération IA " + versionNumber,
-      source_manifest: { generator: "buildora-ai", model: aiModel, files: files.map((f) => f.path) },
+      label: mode === "modify" ? "Modification prototype " + versionNumber : "Génération modèle " + versionNumber,
+      source_manifest: { generator: "buildora-template-engine", model: "built-in-templates", files: files.map((f) => f.path) },
       created_by: user.id,
     }).select("id").single();
     if (versionError || !version) throw new Error("version_save_failed");
@@ -152,7 +129,7 @@ Deno.serve(async (req) => {
       p_task_id: taskId,
       p_result: { version_id: version.id, version_number: versionNumber, files: files.map((f) => f.path) },
     });
-    return json({ task_id: taskId, version_id: version.id, version_number: versionNumber, files: saved, status: "succeeded" });
+    return json({ task_id: taskId, version_id: version.id, version_number: versionNumber, files: saved, status: "succeeded", generator: "built-in-template-engine" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "generation_failed";
     await admin.rpc("buildora_refund_failed_task", {
