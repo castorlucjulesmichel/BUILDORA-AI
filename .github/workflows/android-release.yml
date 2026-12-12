@@ -61,6 +61,15 @@ jobs:
           set -e
           echo "$KEYSTORE_BASE64" | base64 --decode > "$BUILDORA_KEYSTORE_FILE"
           test -s "$BUILDORA_KEYSTORE_FILE"
+          CLEAN_KEY_ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')"
+          echo "Configured key alias (trimmed): $CLEAN_KEY_ALIAS"
+          echo "Keystore aliases:"
+          keytool -list -v -keystore "$BUILDORA_KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" | sed -n 's/^Alias name: /- /p'
+          if ! keytool -list -v -keystore "$BUILDORA_KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" | sed -n "s/^Alias name: //p" | grep -Fxq "$CLEAN_KEY_ALIAS"; then
+            echo "::error::Configured ANDROID_KEY_ALIAS does not match an alias in the keystore"
+            exit 1
+          fi
+          echo "BUILDORA_KEY_ALIAS=$CLEAN_KEY_ALIAS" >> "$GITHUB_ENV"
           python3 - <<'PY'
           from pathlib import Path
           p = Path("android/app/build.gradle")
@@ -88,7 +97,6 @@ jobs:
         env:
           BUILDORA_KEYSTORE_FILE: ${{ runner.temp }}/buildora-release.keystore
           BUILDORA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          BUILDORA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           BUILDORA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease bundleRelease
       - name: Verify signed outputs
