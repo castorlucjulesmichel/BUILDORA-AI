@@ -38,6 +38,64 @@ function buildTemplate(name: string, prompt: string) {
  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+safeName+'</title><style>body{font:16px Arial;margin:0;background:#f3f5fb;color:#18213a}.top{background:#151d42;color:white;padding:22px}.wrap{max-width:900px;margin:auto;padding:24px}.hero,section,article{background:white;border-radius:14px;padding:20px;margin:14px 0}.hero{background:linear-gradient(120deg,#27316f,#6556d8);color:white}button{background:#5c50d6;color:white;border:0;border-radius:8px;padding:11px;margin:5px}input,textarea{display:block;width:95%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:8px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}</style></head><body><header class="top"><b>'+safeName+'</b></header><main class="wrap"><div class="hero"><h1>'+kind+'</h1><p>'+safePrompt+'</p></div>'+features+'</main><footer style="text-align:center;padding:20px">Prototype BUILDORA · Démonstration locale</footer><script>'+js+'</script></body></html>';
 }
 
+async function generateWithGemini(project: {name: string; description?: string | null; preferred_language?: string | null; target_platforms?: unknown}, prompt: string, mode: string, currentCode: string) {
+  const apiKey = Deno.env.get("GEMINI_API_KEY");
+  if (!apiKey) throw new Error("gemini_api_key_missing");
+  const instruction = [
+    "You are BUILDORA AI, a senior full-stack application generator.",
+    "Create a useful, runnable application implementation, not a mockup description.",
+    "Return ONLY valid JSON matching {\\"files\\":[{\\"path\\":string,\\"content\\":string}]}. No markdown fences.",
+    "Generate between 1 and 40 files. Include index.html when a web frontend is appropriate.",
+    "Use relative paths only. Keep secrets out of generated client files.",
+    "Use accessible responsive UI, clean maintainable code, and real working interactions.",
+    "Do not claim integrations, payments, authentication, database, or security features are connected unless their implementation and configuration are included.",
+    "Project name: " + project.name,
+    "Project description: " + (project.description ?? ""),
+    "Preferred language: " + (project.preferred_language ?? "French"),
+    "Target platforms: " + JSON.stringify(project.target_platforms ?? []),
+    "Operation: " + mode,
+    "User request: " + prompt,
+    mode === "modify" && currentCode ? "Current project code to modify:\\n" + currentCode : "Create the project from the request."
+  ].join("\\n\\n");
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: instruction }] }],
+      generationConfig: {
+        temperature: 0.2,
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: "OBJECT",
+          properties: {
+            files: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: { path: { type: "STRING" }, content: { type: "STRING" } },
+                required: ["path", "content"]
+              }
+            }
+          },
+          required: ["files"]
+        }
+      }
+    }),
+  });
+  const result = await response.json();
+  if (!response.ok) {
+    const status = response.status;
+    if (status === 400 || status === 403) throw new Error("gemini_request_rejected_" + status);
+    if (status === 429) throw new Error("gemini_rate_limit");
+    throw new Error("gemini_api_error_" + status);
+  }
+  const text = result?.candidates?.[0]?.content?.parts?.map((p: {text?: string}) => p.text ?? "").join("");
+  if (!text) throw new Error("gemini_empty_response");
+  let parsed: unknown;
+  try { parsed = JSON.parse(text); } catch { throw new Error("gemini_invalid_json"); }
+  return safeFiles(parsed);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -90,16 +148,15 @@ Deno.serve(async (req) => {
 
   try {
     await admin.from("build_tasks").update({ status: "running", started_at: new Date().toISOString() }).eq("id", taskId);
-    const generated = mode === "modify" && currentCode.trim().length > 100 ? currentCode : buildTemplate(project.name, prompt);
-    const files = safeFiles({ files: [{ path: "index.html", content: generated }] });
+    const files = await generateWithGemini(project, prompt, mode, currentCode);
 
     const { data: latest } = await admin.from("project_versions").select("version_number")
       .eq("project_id", projectId).order("version_number", { ascending: false }).limit(1).maybeSingle();
     const versionNumber = (latest?.version_number ?? 0) + 1;
     const { data: version, error: versionError } = await admin.from("project_versions").insert({
       project_id: projectId, version_number: versionNumber,
-      label: mode === "modify" ? "Modification prototype " + versionNumber : "Génération modèle " + versionNumber,
-      source_manifest: { generator: "buildora-template-engine", model: "built-in-templates", files: files.map((f) => f.path) },
+       label: mode === "modify" ? "Modification IA " + versionNumber : "Génération IA " + versionNumber,
+      source_manifest: { generator: "gemini", model: "gemini-2.5-flash", files: files.map((f) => f.path) },
       created_by: user.id,
     }).select("id").single();
     if (versionError || !version) throw new Error("version_save_failed");
@@ -129,7 +186,7 @@ Deno.serve(async (req) => {
       p_task_id: taskId,
       p_result: { version_id: version.id, version_number: versionNumber, files: files.map((f) => f.path) },
     });
-    return json({ task_id: taskId, version_id: version.id, version_number: versionNumber, files: saved, status: "succeeded", generator: "built-in-template-engine" });
+    return json({ task_id: taskId, version_id: version.id, version_number: versionNumber, files: saved, status: "succeeded", generator: "gemini-2.5-flash" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "generation_failed";
     await admin.rpc("buildora_refund_failed_task", {
