@@ -16,18 +16,13 @@ Deno.serve(async (req: Request) => {
   if (!url || !serviceKey) return new Response(JSON.stringify({ error: "server_not_configured" }), { status: 503, headers: cors });
 
   const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const [packages, operations, plans] = await Promise.all([
-    db.from("credit_packages").select("code,name,credits,price_minor,currency").eq("enabled", true).order("sort_order"),
-    db.from("build_operation_prices").select("operation_code,credit_cost").eq("enabled", true),
-    db.from("app_admin_plans").select("code,name,monthly_price_minor,currency").eq("enabled", true).order("sort_order"),
-  ]);
-  const error = packages.error || operations.error || plans.error;
+  const { data: plans, error } = await db.from("app_admin_plans")
+    .select("code,name,monthly_price_minor,currency").eq("enabled", true).order("sort_order");
   if (error) return new Response(JSON.stringify({ error: "catalog_unavailable" }), { status: 503, headers: cors });
 
   return new Response(JSON.stringify({
-    construction_credit_packs: packages.data ?? [],
-    construction_operations: operations.data ?? [],
-    per_app_monthly_administration: plans.data ?? [],
+    forfaits: plans ?? [],
+    per_app_monthly_administration: plans ?? [],
     currency_note: "Prices are returned in minor currency units; 100 = 1.00 for USD.",
   }), { status: 200, headers: cors });
 });
