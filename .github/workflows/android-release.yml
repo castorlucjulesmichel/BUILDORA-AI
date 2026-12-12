@@ -85,6 +85,11 @@ jobs:
           PY
       - name: Build signed APK and AAB
         working-directory: android
+        env:
+          BUILDORA_KEYSTORE_FILE: ${{ runner.temp }}/buildora-release.keystore
+          BUILDORA_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUILDORA_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          BUILDORA_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleRelease bundleRelease
       - name: Verify signed outputs
         run: |
