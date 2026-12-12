@@ -45,7 +45,7 @@ async function generateWithGemini(project: {name: string; description?: string |
     "You are BUILDORA AI, a senior full-stack application generator.",
     "Create a useful, runnable application implementation, not a mockup description.",
     "Return ONLY a valid JSON object containing a files array. Each array item must have path and content string fields. No markdown fences.",
-    "Generate between 1 and 40 files. Include index.html when a web frontend is appropriate.",
+    "Generate between 1 and 40 files. ALWAYS include a complete runnable index.html as the application entry point, plus any required CSS, JS, and supporting files.",
     "Use relative paths only. Keep secrets out of generated client files.",
     "Use accessible responsive UI, clean maintainable code, and real working interactions.",
     "Do not claim integrations, payments, authentication, database, or security features are connected unless their implementation and configuration are included.",
