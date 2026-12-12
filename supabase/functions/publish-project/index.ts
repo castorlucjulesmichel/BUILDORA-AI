@@ -79,6 +79,19 @@ Deno.serve(async (req) => {
     .select("id,name,owner_id").eq("id", projectId).eq("owner_id", user.id).maybeSingle();
   if (projectError || !project) return json({ error: "project_not_found" }, 404);
 
+  // Publishing, like AI generation, requires an active monthly app forfait
+  // or a construction contract that has been paid and is currently building.
+  const [{ data: subscription, error: subscriptionError }, { data: constructionContract, error: contractError }] = await Promise.all([
+    admin.from("app_subscriptions").select("status,current_period_end")
+      .eq("project_id", projectId).eq("owner_id", user.id).maybeSingle(),
+    admin.from("construction_quote_requests").select("id")
+      .eq("project_id", projectId).eq("owner_id", user.id).eq("status", "building").maybeSingle(),
+  ]);
+  if (subscriptionError || contractError) return json({ error: "forfait_check_failed" }, 500);
+  const activeSubscription = subscription?.status === "active" && subscription.current_period_end &&
+    new Date(subscription.current_period_end).getTime() > Date.now();
+  if (!activeSubscription && !constructionContract) return json({ error: "forfait_required" }, 402);
+
   for (const file of files) {
     const storagePath = user.id + "/" + projectId + "/" + file.path;
     const bytes = new TextEncoder().encode(file.content);
