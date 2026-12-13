@@ -36,8 +36,10 @@ Deno.serve(async(req:Request)=>{
  if(body.action==="save_construction_tariff"){
   const {code,label,description,price_minor,enabled,sort_order}=body;
   if(!codeOK(code)||!nameOK(label)||!nameOK(description)||!Number.isInteger(price_minor)||Number(price_minor)<0||typeof enabled!=="boolean"||!Number.isInteger(sort_order))return reply({error:"invalid_construction_tariff"},400);
-  const {error}=await db.from("construction_tariffs").upsert({code,label,description,price_minor,enabled,sort_order,updated_by:authData.user.id},{onConflict:"code"});
-  if(error)return reply({error:"construction_tariff_save_failed",details:error.message},500);return reply({saved:true});
+  const {data:savedTariff,error}=await db.from("construction_tariffs").upsert({code,label,description,price_minor,enabled,sort_order,updated_by:authData.user.id},{onConflict:"code"}).select("code,label,description,price_minor,enabled,sort_order").single();
+  if(error)return reply({error:"construction_tariff_save_failed",details:error.message},500);
+  if(!savedTariff)return reply({error:"construction_tariff_save_unconfirmed"},500);
+  return reply({saved:true,saved_tariff:savedTariff});
  }
  if(body.action==="create_construction_quote"){
   const {request_id,tariff_codes,scope_of_work,exclusions}=body;
@@ -91,8 +93,10 @@ Deno.serve(async(req:Request)=>{
  if(body.action==="save_app_plan"){
   const {code,name,monthly_price_minor,currency,enabled,sort_order}=body;
   if(!codeOK(code)||!nameOK(name)||!Number.isInteger(monthly_price_minor)||Number(monthly_price_minor)<=0||!currencyOK(currency)||typeof enabled!=="boolean"||!Number.isInteger(sort_order))return reply({error:"invalid_app_plan"},400);
-  const {error}=await db.from("app_admin_plans").upsert({code,name,monthly_price_minor,currency,enabled,sort_order},{onConflict:"code"});
-  if(error)return reply({error:"app_plan_save_failed",details:error.message},500); return reply({saved:true});
+  const {data:savedPlan,error}=await db.from("app_admin_plans").upsert({code,name,monthly_price_minor,currency,enabled,sort_order},{onConflict:"code"}).select("code,name,monthly_price_minor,currency,enabled,sort_order").single();
+  if(error)return reply({error:"app_plan_save_failed",details:error.message},500);
+  if(!savedPlan)return reply({error:"app_plan_save_unconfirmed"},500);
+  return reply({saved:true,saved_plan:savedPlan});
  }
  return reply({error:"unknown_action"},400);
 });
